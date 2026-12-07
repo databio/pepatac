@@ -8,11 +8,9 @@ Two selectable methods (``--consensus-method``):
     peak's overlap neighborhood (ORIGINAL boundaries, no merging), then
     keeping peaks present in ``>= min_samples`` samples with
     ``score >= min_score``. Use this to reproduce pre-existing consensus peak
-    sets exactly. The library functions below default to ``legacy`` (with
-    ``min_score=5``); the summarizer CLI, and so the project pipeline,
-    defaults to ``reproducible``.
+    sets exactly.
 
-``reproducible`` (new; the CLI default)
+``reproducible`` (new; the default for both the library and the CLI)
     Same boundary-preserving grouping, but inclusion is gated by cross-sample
     REPRODUCIBILITY rather than a hard score floor. A peak that is called in a
     high fraction of samples is kept even if individually weak -- recovering
@@ -56,6 +54,15 @@ except ImportError:                      # signal annotations are optional
 
 LEGACY = "legacy"
 REPRODUCIBLE = "reproducible"
+
+
+def default_min_score(method, min_score=None):
+    """Method-aware score floor: an explicit ``min_score`` wins; otherwise 5
+    for ``legacy`` (the released floor) and 0 for ``reproducible`` (so
+    reproducibility, not score, gates inclusion)."""
+    if min_score is not None:
+        return min_score
+    return 5.0 if method == LEGACY else 0.0
 _BC_BIMODAL = 0.555      # bimodality coefficient above uniform => two-moded
 
 
@@ -152,9 +159,9 @@ def collapse_peaks(
     sample_names,
     chrom_sizes=None,
     min_samples=2,
-    min_score=5.0,
+    min_score=None,
     min_olap=1,
-    method=LEGACY,
+    method=REPRODUCIBLE,
     repro_cutoff=0.6,
 ):
     """Collapse per-sample peaks into a consensus set.
@@ -164,10 +171,11 @@ def collapse_peaks(
         sample_names: corresponding sample names.
         chrom_sizes: unused (accepted for signature compatibility).
         min_samples: minimum distinct samples a peak must appear in.
-        min_score: score floor. In ``legacy`` this is a hard cutoff (default 5).
-            In ``reproducible`` it is an OPTIONAL extra floor (default 0 = off).
+        min_score: score floor. ``None`` (default) means 5 for ``legacy``
+            (a hard cutoff) and 0 (off) for ``reproducible``, where a value
+            > 0 is an optional extra floor on top of reproducibility.
         min_olap: minimum overlap in bp to consider two peaks overlapping.
-        method: ``legacy`` or ``reproducible``.
+        method: ``reproducible`` (default) or ``legacy``.
         repro_cutoff: reproducible mode only -- keep a peak whose reproducibility
             (fraction of samples it is called in) is >= this value, regardless
             of score. Default 0.6 (present in >= 60% of samples). Tunable.
@@ -177,6 +185,7 @@ def collapse_peaks(
         strings and confidence_rows are (chrom, start, end, name, n_samples,
         reproducibility, score) tuples for the sidecar.
     """
+    min_score = default_min_score(method, min_score)
     n_total = len(sample_names)
     survivors = _collapse_one_genome(peak_files, sample_names, min_olap)
 
@@ -447,9 +456,9 @@ def calculate_consensus_peaks(
     results_subdir,
     project_name,
     min_samples=2,
-    min_score=5.0,
+    min_score=None,
     min_olap=1,
-    method=LEGACY,
+    method=REPRODUCIBLE,
     repro_cutoff=0.6,
     recenter=False,
     distinct="drop",
@@ -458,7 +467,9 @@ def calculate_consensus_peaks(
 
     Writes ``{project}_{genome}_consensusPeaks.narrowPeak`` and, for the
     ``reproducible`` method, a ``{project}_{genome}_consensusPeaks_confidence.tsv``
-    sidecar. ``recenter`` and ``distinct`` apply to ``reproducible`` only. With
+    sidecar. ``method`` defaults to ``reproducible`` and ``min_score=None`` to
+    the method-aware floor, as in ``collapse_peaks`` and the CLI.
+    ``recenter`` and ``distinct`` apply to ``reproducible`` only. With
     ``recenter`` (off by default, matching the CLI), off-center peaks are shifted
     onto their signal max with an overlap-guard; this needs pyBigWig and the
     per-sample coverage tracks, and is skipped with a message without them.

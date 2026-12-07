@@ -146,11 +146,9 @@ def main():
         str(results_subdir), str(summary_dir), project_name
     )
 
-    # Method-aware min_score default: legacy keeps the released floor of 5;
-    # reproducible defaults to 0 so reproducibility (not score) gates inclusion.
+    # min_score=None -> the library's method-aware default (5 legacy, 0
+    # reproducible), so the CLI and library cannot disagree.
     min_score = args.min_score
-    if min_score is None:
-        min_score = 5.0 if args.consensus_method == "legacy" else 0.0
 
     consensus_files = {}
     if not args.skip_consensus:
