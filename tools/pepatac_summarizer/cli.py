@@ -52,10 +52,12 @@ def main():
                         help="reproducible method: keep a peak called in at "
                              "least this fraction of samples regardless of "
                              "score (default 0.6).")
-    parser.add_argument("--no-recenter", action="store_false", dest="recenter",
-                        help="reproducible method: turn off recentering, which "
-                             "is on by default. Recentering shifts off-center "
-                             "consensus peaks onto their combined signal max "
+    parser.add_argument("--recenter", action="store_true", default=False,
+                        help="reproducible method: turn on recentering (off "
+                             "by default; on the gold ENCODE set it moved "
+                             "peaks away from cCRE centers). Recentering shifts "
+                             "off-center consensus peaks onto their combined "
+                             "signal max "
                              "(overlap-guarded, so a shift never collides with "
                              "a neighbor). It needs pyBigWig and each sample's "
                              "*_exact_shift.bw or *_smooth_shift.bw coverage "

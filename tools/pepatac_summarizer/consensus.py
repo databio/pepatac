@@ -28,9 +28,11 @@ Two selectable methods (``--consensus-method``):
     ``aligned_{genome}/{sample}_smooth_shift.bw``), two more things happen:
     the sidecar gains ``signal_offset``, ``bimodality`` and
     ``high_confidence`` columns, and off-center peaks are recentered on the
-    combined signal max. Recentering is on by default (``recenter=True``;
-    ``--no-recenter`` on the CLI). Without pyBigWig or the tracks, both are
-    skipped with a message and peaks keep their called coordinates.
+    combined signal max if recentering is turned on (``recenter=True``;
+    ``--recenter`` on the CLI). It is off by default: on the gold ENCODE set
+    it moved most shifted peaks farther from cCRE centers
+    (dev/consensus_bakeoff/run_recenter.py). Without pyBigWig or the tracks,
+    both are skipped with a message and peaks keep their called coordinates.
 
 Rationale for these choices is documented in dev/consensus_bakeoff/ (the
 four-method bake-off + ENCODE cCRE benchmark): ``legacy`` has the best
@@ -279,7 +281,7 @@ def _rewrite_coords(line, start, end, summit_offset):
     return "\t".join(f)
 
 
-def _recenter_and_annotate(lines, conf_rows, bws, recenter=True,
+def _recenter_and_annotate(lines, conf_rows, bws, recenter=False,
                            offset_threshold=0.25):
     """Single pass over the per-sample signal: read each peak's coverage profile
     ONCE and use it for BOTH (optional) recentering and the confidence
@@ -449,7 +451,7 @@ def calculate_consensus_peaks(
     min_olap=1,
     method=LEGACY,
     repro_cutoff=0.6,
-    recenter=True,
+    recenter=False,
     distinct="drop",
 ):
     """Calculate per-genome consensus peaks for the project.
@@ -457,7 +459,7 @@ def calculate_consensus_peaks(
     Writes ``{project}_{genome}_consensusPeaks.narrowPeak`` and, for the
     ``reproducible`` method, a ``{project}_{genome}_consensusPeaks_confidence.tsv``
     sidecar. ``recenter`` and ``distinct`` apply to ``reproducible`` only. With
-    ``recenter`` (the default, matching the CLI), off-center peaks are shifted
+    ``recenter`` (off by default, matching the CLI), off-center peaks are shifted
     onto their signal max with an overlap-guard; this needs pyBigWig and the
     per-sample coverage tracks, and is skipped with a message without them.
     Returns {genome -> consensus peak file}.

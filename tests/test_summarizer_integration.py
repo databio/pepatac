@@ -197,13 +197,21 @@ def _consensus_start(consensus_file):
         return int(f.readline().split("\t")[1])
 
 
-def test_recenter_defaults_on_like_cli(tmp_path):
-    """The library's recenter default matches the CLI (--no-recenter is
-    store_false, so the CLI recenters unless told not to)."""
+def test_recenter_defaults_off_like_cli(tmp_path):
+    """The library's recenter default matches the CLI: off unless --recenter."""
+    sample_table, results = _recenter_project(tmp_path)
+    files = calculate_consensus_peaks(
+        sample_table, str(tmp_path / "default"), str(results), "prj",
+        method="reproducible", min_score=0.0,
+    )
+    assert _consensus_start(files["hg38"]) == 1000
+
+
+def test_recenter_true_shifts_onto_signal_max(tmp_path):
     sample_table, results = _recenter_project(tmp_path)
     files = calculate_consensus_peaks(
         sample_table, str(tmp_path / "on"), str(results), "prj",
-        method="reproducible", min_score=0.0,
+        method="reproducible", min_score=0.0, recenter=True,
     )
     # Shifted so the 500 bp window centers on the signal max at 1400.
     assert _consensus_start(files["hg38"]) == 1150
