@@ -10,8 +10,14 @@ git clone https://github.com/databio/pepatac.git
 
 ## 2: Install bioinformatic tools
 
-`conda` installs all the required tools for you — you do **not** need to install any of them by hand. From the `pepatac/` repository directory:
+`conda` installs all the required tools for you — you do **not** need to install any of them by hand.
+
+If you have an R library set up outside `conda` (common on clusters with an R module), point `R_LIBS` at the new environment's R library **before** you create it. Creating the environment builds some R data packages, such as `GenomicDistributionsData`, and R installs them into the first library on its path. If that is your existing library, R also loads packages compiled for a different R from it, and the install fails with an error like `unable to load shared object ... stringi.so`. Unsetting `R_LIBS` is not always enough, because `~/.Renviron` or a cluster module can add the library back. The environment will be at `<envs directory>/pepatac`; `conda config --show envs_dirs` lists your envs directories, and the first one is usually where it goes.
+
+From the `pepatac/` repository directory:
 ```{bash}
+unset PYTHONPATH R_LIBS_USER
+export R_LIBS="$(conda config --show envs_dirs | awk 'NR==2{print $2}')/pepatac/lib/R/library"
 conda env create -f requirements-conda.yml
 ```
 This creates the `pepatac` environment containing the required tools — `bedtools`, `bowtie2`, `samtools`, `preseq`, `samblaster`, `skewer`, `macs3`, `gtars`, `pigz`, and the UCSC utilities — alongside `FastQC` (fastq QC) and `picard` (deduplication). It also installs R with most of the R packages `PEPATAC` needs, and the Python packages from `requirements.txt`.
@@ -45,6 +51,13 @@ unset R_LIBS
 export R_LIBS="$CONDA_PREFIX/lib/R/library"
 export R_LIBS_USER="$CONDA_PREFIX/lib/R/library"
 ```
+
+To keep this setting each time you activate the environment, including when `looper` activates it to run the pipeline, save it in the environment:
+```{bash}
+conda env config vars set R_LIBS="$CONDA_PREFIX/lib/R/library" R_LIBS_USER="$CONDA_PREFIX/lib/R/library"
+conda deactivate && conda activate pepatac
+```
+Without it, an R library set up outside `conda` (for example in `~/.Renviron` or by a cluster R module) can come first on R's library path, and the pipeline's R steps fail with an error like `unable to load shared object ... stringi.so`. Check with `Rscript -e '.libPaths()'`: the environment's library should be listed first.
 
 From the `pepatac/` directory, open `R` and install them.
 `optigrab` was removed from CRAN in December 2025, so install its last release from the CRAN archive:
