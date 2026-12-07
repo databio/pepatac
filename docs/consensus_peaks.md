@@ -16,6 +16,18 @@ Alongside `<project>_<genome>_consensusPeaks.narrowPeak` the pipeline writes `<p
 
 The `legacy` method (`--consensus-method legacy`) reproduces consensus peak sets from earlier PEPATAC releases: steps 1 and 2 above, then peaks present in >= 2 samples (`--cutoff`) with scores >= 5 (`--min-score`) are retained. It does no recentering and no overlap removal.
 
+## Projects with more than one condition
+
+The `reproducible` method counts reproducibility across **all** samples in the project, without regard to condition. With the default `--repro-cutoff 0.6`, a peak called only in a group that makes up less than 60% of the samples is dropped, however strong it is. For example, in a design with 3 treated and 3 control samples, a peak called only in the treated samples is in 50% of samples and is not retained.
+
+If you plan to compare conditions, set `--repro-cutoff` no higher than the fraction of samples in your smallest group: `0.5` for 3 vs. 3, or `0.4` for 2 vs. 3. Round fractions down (for 3 of 9 samples, use `0.33`). A peak must still be called in at least 2 samples (`--cutoff`).
+
+```console
+looper runp -c examples/test_project/.looper_test.yaml -x "--repro-cutoff 0.5"
+```
+
+A lower cutoff also admits more weakly reproducible peaks across the whole project. Alternatively, `--consensus-method legacy` keeps any peak called in at least 2 samples with a score of at least 5.
+
 ## Change the consensus options
 
 The project pipeline passes these options on to the summarizer: `--cutoff`, `--min-score`, `--min-olap`, `--consensus-method`, `--repro-cutoff`, `--no-recenter` and `--distinct`. Add them to `looper runp` with `-x` (`--command-extra`). For example, to turn off recentering and trim overlaps instead of dropping peaks:
