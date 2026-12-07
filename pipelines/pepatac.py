@@ -1220,6 +1220,9 @@ def main():
         if gtars_cmd_callable:
             cmd = "gtars uniwig bamqc"
             cmd += " -i " + mapping_genome_bam
+            # threads need the BAM index, built above (and rebuilt after
+            # mito removal); output matches the single-threaded run
+            cmd += " -t " + str(pm.cores)
             cmd += " -o " + bamQC
         else:
             pm.fail_pipeline(RuntimeError(
