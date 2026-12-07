@@ -71,7 +71,11 @@ def parse_arguments():
     parser.add_argument("--qc-backend", dest="qc_backend", type=str.lower,
                         default="r", choices=["r", "gtars"],
                         help="Backend for QC calculations: r (default, uses "
-                             "PEPATACr/GenomicDistributions) or gtars (fast Rust).")
+                             "PEPATACr/GenomicDistributions) or gtars (fast Rust). "
+                             "gtars computes NRF/PBC1/PBC2 on read pairs with "
+                             "MAPQ >= 30 (ENCODE), so its values can differ "
+                             "from r, which uses all reads kept by the MAPQ "
+                             ">= 10 alignment filter.")
 
     parser.add_argument("--gtf", dest="gtf", type=str, default=None,
                         help="Path to GTF gene annotation file. Required for "
