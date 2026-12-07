@@ -9,7 +9,7 @@ By default the project pipeline uses the Python summarizer with the `reproducibl
 1. Overlapping peaks are identified among all the project samples.
 2. For each peak, the highest-scoring peak that overlaps it is kept, with its original fixed-width coordinates. Peaks are never merged.
 3. A kept peak is retained if it was called in at least 2 samples (`--cutoff`) and in at least 60% of the samples (`--repro-cutoff 0.6`), whatever its score. There is no score floor unless you set `--min-score`.
-4. **Recentering (on by default).** A peak whose coverage summit sits more than a quarter of the way from its center to its edge is shifted so the window centers on the summit. A shift is skipped if it would overlap a neighboring peak. Recentering reads each sample's coverage track (`aligned_<genome>_exact/<sample>_exact_shift.bw`, or `aligned_<genome>/<sample>_smooth_shift.bw`) with `pyBigWig`. If `pyBigWig` is not installed or the tracks are missing, recentering is skipped with a message in the log and peaks keep their called coordinates. Turn it off with `--no-recenter`.
+4. **Recentering (off by default; turn on with `--recenter`).** A peak whose coverage summit sits more than a quarter of the way from its center to its edge is shifted so the window centers on the summit. A shift is skipped if it would overlap a neighboring peak. Recentering reads each sample's coverage track (`aligned_<genome>_exact/<sample>_exact_shift.bw`, or `aligned_<genome>/<sample>_smooth_shift.bw`) with `pyBigWig`. If `pyBigWig` is not installed or the tracks are missing, recentering is skipped with a message in the log and peaks keep their called coordinates. It is off by default because, on the 5-sample gold ENCODE set, it moved most of the peaks it shifted farther from the centers of ENCODE candidate cis-regulatory elements (cCREs): the median distance rose from 50 to 79 bp.
 5. **Overlap removal (`--distinct drop` by default).** Where two consensus peaks still overlap, the one called in fewer samples (then the lower-scoring one) is dropped, so every peak keeps its fixed width and no read is counted twice. `--distinct trim` trims overlaps to their midpoint instead, and `--distinct none` leaves them.
 
 Alongside `<project>_<genome>_consensusPeaks.narrowPeak` the pipeline writes `<project>_<genome>_consensusPeaks_confidence.tsv`, with the number and fraction of samples that called each peak. When the coverage tracks are available it also has `signal_offset`, `bimodality` and `high_confidence` columns.
@@ -30,10 +30,10 @@ A lower cutoff also admits more weakly reproducible peaks across the whole proje
 
 ## Change the consensus options
 
-The project pipeline passes these options on to the summarizer: `--cutoff`, `--min-score`, `--min-olap`, `--consensus-method`, `--repro-cutoff`, `--no-recenter` and `--distinct`. Add them to `looper runp` with `-x` (`--command-extra`). For example, to turn off recentering and trim overlaps instead of dropping peaks:
+The project pipeline passes these options on to the summarizer: `--cutoff`, `--min-score`, `--min-olap`, `--consensus-method`, `--repro-cutoff`, `--recenter` and `--distinct`. Add them to `looper runp` with `-x` (`--command-extra`). For example, to turn on recentering and trim overlaps instead of dropping peaks:
 
 ```console
-looper runp -c examples/test_project/.looper_test.yaml -x "--no-recenter --distinct trim"
+looper runp -c examples/test_project/.looper_test.yaml -x "--recenter --distinct trim"
 ```
 
 ## Run the consensus peak generation manually
