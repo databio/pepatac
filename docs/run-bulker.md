@@ -92,6 +92,14 @@ bulker activate databio/pepatac:1.1.4
 ```
 Now, you can run any of the commands in the crate as if they were natively installed, **but they're actually running in containers**!
 
+If you also use R outside the container, keep it from leaking in. The container mounts your home directory and passes your environment through, so its `R` still reads `~/.Renviron`, `~/.Rprofile` and `R_LIBS*` variables. If those point at your own R library, the container's `R` loads packages built for a different R, and the pipeline's R steps fail with an error like `unable to load shared object ... stringi.so`. Before running the pipeline, tell R to skip your personal settings:
+```console
+export R_ENVIRON_USER=/dev/null R_PROFILE_USER=/dev/null
+unset R_LIBS R_LIBS_USER R_LIBS_SITE
+Rscript -e '.libPaths()'    # should list only the container's libraries
+```
+Also deactivate any `conda` environment before `bulker activate`, so its tools don't take priority over the crate's.
+
 ### 7. Confirm installation 
 
 After setting up your environment to run `PEPATAC` with `bulker`, you can confirm the pipeline is now executable with `bulker` using the included `checkinstall` script.  This can either be run directly from the `pepatac/` repository...

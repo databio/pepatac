@@ -19,6 +19,7 @@
 
 
 import os
+import multiprocessing
 from multiprocessing import Pool
 from optparse import OptionParser
 import subprocess
@@ -159,6 +160,11 @@ starts=range(0,int(maxi),chunksize)
 
 # parallel processed computation of matrix for each chunk
 if __name__ == "__main__":
+    # pararead/worker state lives in module globals set by the parent, so
+    # workers must be forked. Python 3.14 made forkserver the Linux default
+    # (KeyError: 'readsfile' in bamQC.py on a 3.14 host python).
+    if "fork" in multiprocessing.get_all_start_methods():
+        multiprocessing.set_start_method("fork", force=True)
     pool = Pool(processes=int(options.c))
     sub_mats=pool.map_async(sub_Mat, starts,1).get(9999999)
 

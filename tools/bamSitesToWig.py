@@ -15,6 +15,7 @@ import os
 import subprocess
 import sys
 import logmuse
+import multiprocessing
 import pararead
 import pysam
 
@@ -362,6 +363,12 @@ def parse_args(cmdl):
     return args
 
 if __name__ == "__main__":
+
+    # pararead/worker state lives in module globals set by the parent, so
+    # workers must be forked. Python 3.14 made forkserver the Linux default
+    # (KeyError: 'readsfile' in bamQC.py on a 3.14 host python).
+    if "fork" in multiprocessing.get_all_start_methods():
+        multiprocessing.set_start_method("fork", force=True)
 
     args = parse_args(sys.argv[1:])
     _LOGGER = logmuse.logger_via_cli(args, make_root=True)
