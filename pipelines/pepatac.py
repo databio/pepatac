@@ -17,7 +17,7 @@ import tempfile
 import pypiper
 from pathlib import Path
 import psutil
-from pypiper import build_command
+from pypiper import Section, ToolParams, build_command
 from refgenconf import RefGenConf as RGC, select_genome_config
 
 # Make sibling `tools/` importable when this script is invoked directly
@@ -37,6 +37,77 @@ PEAK_TYPES = [ "fixed", "variable"]
 DEDUPLICATORS = ["picard", "samblaster", "samtools"]
 TRIMMERS = ["trimmomatic", "pyadapt", "skewer"]
 GENOME_IDX_KEY = "bowtie2_index"
+
+
+################################################################################
+#                       Declared pipeline configuration                        #
+################################################################################
+# These classes list every key the pipeline reads from its config file
+# (pepatac.yaml). Values come from the file or are set in main(). A key the
+# file has but these classes lack is an error, and so is a key with no default
+# that is still unset when the first command runs.
+class Tools(Section):
+    java: str
+    python: str
+    samtools: str
+    bedtools: str
+    bowtie2: str
+    fastqc: str
+    macs3: str
+    preseq: str
+    samblaster: str
+    skewer: str
+    perl: str
+    bedToBigBed: str
+    bwa: str
+    fseq: str
+    fseq2: str
+    genrich: str
+    hmmratac: str
+    homer_findpeaks: str
+    homer_motif: str
+    trimmomatic: str
+    picard: str
+    pigz: str
+    Rscript: str
+    seqOutBias: str
+    bigWigMerge: str
+    bedGraphToBigWig: str
+
+
+class Parameters(Section):
+    outfolder: str  # set in main()
+    mito_names: list
+    bowtie2_pre: ToolParams
+    bwa_pre: ToolParams
+    bowtie2: ToolParams
+    bwa: ToolParams
+    samtools: ToolParams
+    macs3: ToolParams
+    macs3_variable: ToolParams
+    fseq: ToolParams
+    fseq2: ToolParams
+    genrich: ToolParams
+    hmmratac: ToolParams
+    homer_findpeaks: ToolParams
+    homer_motif: ToolParams
+    java_settings: ToolParams
+
+
+class Resources(Section):
+    # Set in main() from command-line arguments
+    genome_index: str
+    chrom_sizes: str
+    # Optional
+    genome_config: str | None = None
+    adapters: str | None = None
+    prealignment_index: list | None = None
+    fasta: str | None = None
+    search_file: str | None = None
+    blacklist: str | None = None
+    refgene_tss: str | None = None
+    feat_annotation: str | None = None
+    frip_ref_peaks: str | None = None
 
 
 def parse_arguments():
@@ -555,11 +626,11 @@ def main():
     global ngstk
     ngstk = pypiper.NGSTk(pm=pm)
 
-    # Convenience alias
-    tools = pm.config.tools
-    param = pm.config.parameters
+    # Declared config; the manager checks it before the first command runs.
+    tools = pm.load_config(Tools, "tools")
+    param = pm.load_config(Parameters, "parameters")
     param.outfolder = outfolder
-    res = pm.config.resources
+    res = pm.load_config(Resources, "resources")
 
     ############################################################################
     #                Confirm required tools are all callable                   #
@@ -678,6 +749,8 @@ def main():
     if (args.chrom_sizes and os.path.isfile(args.chrom_sizes) and
             os.stat(args.chrom_sizes).st_size > 0):
         res.chrom_sizes = os.path.abspath(args.chrom_sizes)
+    if args.fasta:
+        res.fasta = os.path.abspath(args.fasta)
 
     # Add optional files to resources
     if args.sob and not args.search_file:
@@ -708,17 +781,10 @@ def main():
     # Report utilized assets
     assets_file = os.path.join(param.outfolder, "assets.tsv")
     pm.debug(f"res: {res}")
-    for asset in res:
-        if isinstance(res[asset], list):
-            for a in res[asset]:
-                if a is not None:
-                    message = "{}\t{}".format(asset, os.path.expandvars(a))
-                    pm.debug(message)
-                    report_message(pm, assets_file, message)
-        else:
-            if asset is not None:
-                message = "{}\t{}".format(
-                    asset, os.path.expandvars(res[asset]))
+    for asset, value in res.items():
+        for a in (value if isinstance(value, list) else [value]):
+            if a is not None:
+                message = "{}\t{}".format(asset, os.path.expandvars(a))
                 pm.debug(message)
                 report_message(pm, assets_file, message)
 
@@ -1172,7 +1238,7 @@ def main():
     # pepatac.yaml `parameters: mito_names`; fall back to the common default
     # so existing configs keep working.
     mito_name = ["chrM", "ChrM", "ChrMT", "chrMT", "M", "MT", "rCRSd"]
-    if "mito_names" in param and param.mito_names:
+    if param.mito_names:
         mito_name = list(param.mito_names)
 
     if not pm.get_stat("Mitochondrial_reads") or args.new_start:
@@ -1903,7 +1969,7 @@ def main():
     #                          Determine TSS enrichment                        #
     ############################################################################
     Tss_enrich = None
-    tss_annotation = getattr(res, 'refgene_tss', None)
+    tss_annotation = res.refgene_tss
     if not (tss_annotation and os.path.exists(tss_annotation)):
         print("Skipping TSS -- TSS enrichment requires TSS annotation file: {}"
               .format(tss_annotation))
@@ -2025,7 +2091,7 @@ def main():
 
     if (not os.path.exists(anno_local) and
         not os.path.exists(anno_zip) and
-        os.path.exists(res.feat_annotation) or
+        res.feat_annotation and os.path.exists(res.feat_annotation) or
         args.new_start):
 
         if res.feat_annotation.endswith(".gz"):
@@ -2169,7 +2235,7 @@ def main():
                 cmd3 += " --bam " + fixed_header_bam
                 cmd3 += " --index " + fixed_header_index
                 cmd3 += " --genome " + chr_order
-                if os.path.exists(res.blacklist):
+                if res.blacklist and os.path.exists(res.blacklist):
                     local_list = os.path.join(peak_folder, "blacklist.bed")
                     cmd = (ngstk.ziptool + " -d -c " + res.blacklist +
                            " > " + local_list)
@@ -2200,7 +2266,7 @@ def main():
                 cmd1 = (tools.samtools + " sort -n " + rmdup_bam + " > " +
                         name_sort_rmdup)
                 cmd2 = tools.genrich + " -j -t " + name_sort_rmdup
-                if os.path.exists(res.blacklist):
+                if res.blacklist and os.path.exists(res.blacklist):
                     cmd2 += " -E " + res.blacklist
                 cmd2 += param.genrich.params
                 cmd2 += " -o " + peak_output_file
@@ -2337,7 +2403,7 @@ def main():
         
         # Filter peaks in blacklist.
         # TODO: improve documentation of using a blacklist
-        if (os.path.exists(res.blacklist) and
+        if (res.blacklist and os.path.exists(res.blacklist) and
                 os.path.exists(peak_output_file) and
                 os.stat(peak_output_file).st_size > 0):
             filter_peak = os.path.join(peak_folder, args.sample_name +
@@ -2426,7 +2492,7 @@ def main():
                              # pipeline_manager=pm)
             # pm.report_result("FRiP_Q1", round(frip, 2))
 
-        if args.frip_ref_peaks and os.path.exists(res.frip_ref_peaks):
+        if res.frip_ref_peaks and os.path.exists(res.frip_ref_peaks):
             if pm.get_stat("FRiP_ref") is None or args.new_start:
                 # Use an external reference set of peaks instead of the peaks
                 # called from this run
@@ -2467,7 +2533,7 @@ def main():
         # If you include reference peaks, calculate coverage using those
         # normalize to 1M tags/reads: (base_counts/sum(base_counts))*1000000)
         # sum(base_counts) is just the total number of bases in peaks
-        if args.frip_ref_peaks and os.path.exists(res.frip_ref_peaks):
+        if res.frip_ref_peaks and os.path.exists(res.frip_ref_peaks):
             sort_frip_ref_peaks = os.path.join(peak_folder,
                 "sorted_reference_peaks.narrowPeak")
             cmd1 = (tools.bedtools + " sort -i " + res.frip_ref_peaks +
