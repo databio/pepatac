@@ -2118,7 +2118,7 @@ def main():
     pm.timestamp("### Call peaks")
 
     def report_peak_count():
-        num_peaksfile_lines = int(ngstk.count_lines(peak_output_file).strip())
+        num_peaksfile_lines = ngstk.count_lines(peak_output_file)
         num_peaks = max(0, num_peaksfile_lines - 1)
         pm.report_result("Peak_count", num_peaks)
         
@@ -2329,7 +2329,7 @@ def main():
                        peak_output_file)
                 pm.run(cmd, peak_output_file)
             if os.path.exists(peak_output_file):
-                line_count = int(ngstk.count_lines(peak_output_file).strip())
+                line_count = ngstk.count_lines(peak_output_file)
                 num_peaks = max(0, line_count - 1)
                 pm.report_result("Peak_count", num_peaks)
             else:
@@ -2347,7 +2347,7 @@ def main():
                 cmd += " -o " + peak_output_file
                 pm.run(cmd, lock_name=peak_output_file + '.lock')
 
-                line_count = int(ngstk.count_lines(peak_output_file).strip())
+                line_count = ngstk.count_lines(peak_output_file)
                 num_peaks = max(0, line_count - 1)
                 pm.report_result("Peak_count", num_peaks)
             else:
@@ -2471,7 +2471,7 @@ def main():
 
         if pm.get_stat("FRiP") is None or args.new_start:
             frip = calc_frip(rmdup_bam, peak_output_file,
-                             frip_func=ngstk.simple_frip,
+                             frip_func=ngstk.count_reads_in_peaks,
                              pipeline_manager=pm)
             pm.report_result("FRiP", round(frip, 4))
 
@@ -2488,7 +2488,7 @@ def main():
             # pm.clean_add(score_sorted_peaks)
             # pm.clean_add(score_q1_peaks)
             # frip = calc_frip(rmdup_bam, score_q1_peaks,
-                             # frip_func=ngstk.simple_frip,
+                             # frip_func=ngstk.count_reads_in_peaks,
                              # pipeline_manager=pm)
             # pm.report_result("FRiP_Q1", round(frip, 2))
 
@@ -2497,7 +2497,7 @@ def main():
                 # Use an external reference set of peaks instead of the peaks
                 # called from this run
                 frip_ref = calc_frip(rmdup_bam, res.frip_ref_peaks,
-                                     frip_func=ngstk.simple_frip,
+                                     frip_func=ngstk.count_reads_in_peaks,
                                      pipeline_manager=pm)
                 pm.report_result("FRiP_ref", round(frip_ref, 4))
 
