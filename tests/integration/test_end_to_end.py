@@ -237,7 +237,7 @@ def _run_pipeline(config_name, config, refgenie_config, test_output_factory):
         "--lite",
         "-P", "2",
         "-M", "4000",
-        "-R",
+        "--resume",
     ]
     # Paired-end is the default; single-end configs drop the R2 input.
     if config.get("single_end"):

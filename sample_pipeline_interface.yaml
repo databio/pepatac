@@ -4,6 +4,7 @@ output_schema: pepatac_output_schema.yaml
 sample_interface:
   command_template: >
     {looper.piface_dir}/pipelines/pepatac.py
+    {% if looper.rerun is defined and looper.rerun %} --resume {% endif %}
     --output-parent { looper.results_subdir }
     --cores { compute.cores }
     --mem { compute.mem }

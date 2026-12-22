@@ -179,7 +179,7 @@ def main():
         cmd = (f"Rscript {tool_path('PEPATAC_summarizer.R')} "
                f"{args.config_file} {args.output_parent} "
                f"{args.results} {args.cutoff} {r_min_score} {args.min_olap}")
-    if args.new_start:
+    if args.force:
         cmd += " --new-start"
     if args.skip_consensus:
         cmd += " --skip-consensus"

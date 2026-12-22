@@ -3,6 +3,7 @@ output_schema: pepatac_output_schema.yaml
 project_interface:
   command_template: >
     {looper.piface_dir}/pipelines/pepatac_collator.py
+    {% if looper.rerun is defined and looper.rerun %} --resume {% endif %}
     --config {looper.pep_config}
     -O {looper.results_subdir}
     -P {compute.cores}

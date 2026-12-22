@@ -269,7 +269,7 @@ class TestPipelineWithLocalRefgenie:
             "2",
             "-M",
             "4000",
-            "-R",
+            "--resume",
         ]
 
         result = subprocess.run(

@@ -1015,7 +1015,7 @@ def main():
                 pm.run(cmd, fastqc_report_R2, nofail=False)
                 pm.report_object("FastQC report r2", fastqc_report_R2)
 
-    if not os.path.exists(rmdup_bam) or args.new_start:
+    if not os.path.exists(rmdup_bam) or args.force:
         pm.debug("trim_cmd: {}".format(trim_cmd))
         pm.run(trim_cmd, trimmed_fastq, follow=check_trim) 
 
@@ -1241,7 +1241,7 @@ def main():
     if param.mito_names:
         mito_name = list(param.mito_names)
 
-    if not pm.get_stat("Mitochondrial_reads") or args.new_start:
+    if not pm.get_stat("Mitochondrial_reads") or args.force:
         cmd = (tools.samtools + " idxstats " + bam_file + " | grep")
         for name in mito_name:
             cmd += " -we '" + name + "'"
@@ -1345,7 +1345,7 @@ def main():
 
     unmap_cmd += " " + mapping_genome_bam_temp + " > " + unmap_genome_bam
     
-    if not pm.get_stat("Unmapped_reads") or args.new_start:
+    if not pm.get_stat("Unmapped_reads") or args.force:
         pm.run(unmap_cmd, unmap_genome_bam, follow=count_unmapped_reads)
 
     # Remove temporary bam file from unmapped file production
@@ -1573,7 +1573,7 @@ def main():
     ############################################################################
     #       Determine maximum read length and add seqOutBias resource          #
     ############################################################################
-    if not pm.get_stat("Read_length") or args.new_start:
+    if not pm.get_stat("Read_length") or args.force:
         if (os.path.isfile(mapping_genome_bam)
             and os.stat(mapping_genome_bam).st_size > 0):
             cmd = (tools.samtools + " stats " + mapping_genome_bam +
@@ -1588,7 +1588,7 @@ def main():
         read_len = int(pm.get_stat("Read_length"))
 
     # Calculate size of genome
-    if not pm.get_stat("Genome_size") or args.new_start:
+    if not pm.get_stat("Genome_size") or args.force:
         genome_size = int(pm.checkprint(
             ("awk '{sum+=$2} END {printf \"%.0f\", sum}' " +
              res.chrom_sizes)))
@@ -1613,7 +1613,7 @@ def main():
     preseq_png = os.path.join(
         QC_folder, args.sample_name + "_preseq_plot.png")
 
-    if not os.path.exists(preseq_pdf) or args.new_start:
+    if not os.path.exists(preseq_pdf) or args.force:
         if not os.path.exists(mapping_genome_index):
             cmd = tools.samtools + " index " + mapping_genome_bam
             pm.run(cmd, mapping_genome_index)
@@ -1647,7 +1647,7 @@ def main():
             pm.report_object("Library complexity", preseq_pdf,
                              anchor_image=preseq_png)
 
-            if not pm.get_stat('Frac_exp_unique_at_10M') or args.new_start:
+            if not pm.get_stat('Frac_exp_unique_at_10M') or args.force:
                 # Report the expected unique at 10M reads
                 cmd = ("grep -w '^10000000' " + preseq_yield +
                        " | awk '{print $2}'")
@@ -1813,13 +1813,13 @@ def main():
         pm.clean_add(plus_table)
         pm.clean_add(minus_table)
 
-        # seqOutBias fails if bed output exists. Must remove on new_start.
-        if os.path.exists(shift_plus_bed) or args.new_start:
+        # seqOutBias fails if bed output exists. Must remove on --force.
+        if os.path.exists(shift_plus_bed) or args.force:
             try:
                 os.remove(shift_plus_bed)
             except OSError:
                 pass
-        if os.path.exists(shift_minus_bed) or args.new_start:
+        if os.path.exists(shift_minus_bed) or args.force:
             try:
                 os.remove(shift_minus_bed)
             except OSError:
@@ -1993,7 +1993,7 @@ def main():
         Tss_enrich = None
 
     if Tss_enrich:
-        if not pm.get_stat('TSS_score') or args.new_start:
+        if not pm.get_stat('TSS_score') or args.force:
             with open(Tss_enrich) as f:
                 floats = list(map(float, f))
             try:
@@ -2092,7 +2092,7 @@ def main():
     if (not os.path.exists(anno_local) and
         not os.path.exists(anno_zip) and
         res.feat_annotation and os.path.exists(res.feat_annotation) or
-        args.new_start):
+        args.force):
 
         if res.feat_annotation.endswith(".gz"):
             cmd1 = ("ln -sf " + res.feat_annotation + " " + anno_zip)
@@ -2138,7 +2138,7 @@ def main():
     chr_order = os.path.join(peak_folder, "chr_order.txt")
     chr_keep = os.path.join(peak_folder, "chr_keep.txt")
     
-    if not os.path.exists(chr_order) or args.new_start:
+    if not os.path.exists(chr_order) or args.force:
         pm.info("Generating chr_order file...")
         cmd = (tools.samtools + " view -H " + rmdup_bam +
                " | grep 'SN:' | awk -F':' '{print $2,$3}' | " +
@@ -2408,7 +2408,7 @@ def main():
                 os.stat(peak_output_file).st_size > 0):
             filter_peak = os.path.join(peak_folder, args.sample_name +
                                        "_peaks_rmBlacklist.narrowPeak")
-            if not os.path.exists(filter_peak) or args.new_start:
+            if not os.path.exists(filter_peak) or args.force:
                 black_local = ''
                 if res.blacklist.endswith(".gz"):
                     black_zip = os.path.join(raw_folder,
@@ -2469,13 +2469,13 @@ def main():
         ########################################################################
         pm.timestamp("### Calculate fraction of reads in peaks (FRiP)")
 
-        if pm.get_stat("FRiP") is None or args.new_start:
+        if pm.get_stat("FRiP") is None or args.force:
             frip = calc_frip(rmdup_bam, peak_output_file,
                              frip_func=ngstk.count_reads_in_peaks,
                              pipeline_manager=pm)
             pm.report_result("FRiP", round(frip, 4))
 
-        # if pm.get_stat("FRiP_Q1") is None or args.new_start:
+        # if pm.get_stat("FRiP_Q1") is None or args.force:
             # score_sorted_peaks = os.path.join(peak_folder, args.sample_name +
                                               # "_score_sorted_peaks.narrowPeak")
             # score_q1_peaks = os.path.join(peak_folder, args.sample_name +
@@ -2493,7 +2493,7 @@ def main():
             # pm.report_result("FRiP_Q1", round(frip, 2))
 
         if res.frip_ref_peaks and os.path.exists(res.frip_ref_peaks):
-            if pm.get_stat("FRiP_ref") is None or args.new_start:
+            if pm.get_stat("FRiP_ref") is None or args.force:
                 # Use an external reference set of peaks instead of the peaks
                 # called from this run
                 frip_ref = calc_frip(rmdup_bam, res.frip_ref_peaks,
@@ -2519,7 +2519,7 @@ def main():
                                               "_norm_ref_peaks_coverage.bed")
         ref_coverage_flag = os.path.join(peak_folder, "ref_coverage.flag")
 
-        if not os.path.exists(coverage_flag) or args.new_start:
+        if not os.path.exists(coverage_flag) or args.force:
             cmd1 = ("cut -f 1-3 " + peak_output_file + " > " + peak_bed)
             cmd2 = (tools.samtools + " view -H " + rmdup_bam +
                     " | grep 'SN:' | awk -F':' '{print $2,$3}' | " +
@@ -2596,7 +2596,7 @@ def main():
                                      args.sample_name + "_peaks.bigBed")
         temp = tempfile.NamedTemporaryFile(dir=peak_folder, delete=False)
 
-        if not os.path.exists(bigNarrowPeak) or args.new_start:
+        if not os.path.exists(bigNarrowPeak) or args.force:
             if (os.path.exists(peak_output_file) and 
                     os.stat(peak_output_file).st_size > 0):
                 cmd = tool_path("clean_peaks.py")
@@ -2680,12 +2680,12 @@ def main():
                 from tools.pepatac_qc_gtars import (plot_chrom_distribution,
                                                     plot_partition_distribution,
                                                     plot_tss_distance)
-                if not os.path.exists(chr_PDF) or args.new_start:
+                if not os.path.exists(chr_PDF) or args.force:
                     plot_chrom_distribution(peak_output_file, res.chrom_sizes,
                                             chr_PDF, chr_PNG)
                     pm.report_object("Peak chromosome distribution", chr_PDF,
                                      anchor_image=chr_PNG)
-                if not os.path.exists(TSSdist_PDF) or args.new_start:
+                if not os.path.exists(TSSdist_PDF) or args.force:
                     if res.refgene_tss and os.path.exists(res.refgene_tss):
                         try:
                             plot_tss_distance(peak_output_file, res.refgene_tss,
@@ -2712,7 +2712,7 @@ def main():
                               "or build the refgenie `refgene_anno` asset for "
                               "genome '{}' to enable it.".format(
                                   args.genome_assembly))
-                if not os.path.exists(gd_PDF) or args.new_start:
+                if not os.path.exists(gd_PDF) or args.force:
                     if args.gtf and os.path.exists(args.gtf):
                         plot_partition_distribution(peak_output_file, args.gtf,
                                                     args.genome_assembly, gd_PDF, gd_PNG)
@@ -2724,15 +2724,15 @@ def main():
                         pm.report_object("Peak partition distribution", gd_PDF,
                                          anchor_image=gd_PNG)
             else:
-                if not os.path.exists(chr_PDF) or args.new_start:
+                if not os.path.exists(chr_PDF) or args.force:
                     pm.run(cmd1, chr_PDF)
                     pm.report_object("Peak chromosome distribution", chr_PDF,
                                      anchor_image=chr_PNG)
-                if not os.path.exists(TSSdist_PDF) or args.new_start:
+                if not os.path.exists(TSSdist_PDF) or args.force:
                     pm.run(cmd2, TSSdist_PDF)
                     pm.report_object("TSS distance distribution", TSSdist_PDF,
                                      anchor_image=TSSdist_PNG)
-                if not os.path.exists(gd_PDF) or args.new_start:
+                if not os.path.exists(gd_PDF) or args.force:
                     pm.run(cmd3, gd_PDF)
                     pm.report_object("Peak partition distribution", gd_PDF,
                                      anchor_image=gd_PNG)
@@ -2791,7 +2791,7 @@ def main():
     FRiF_PDF = os.path.join(QC_folder, args.sample_name + "_FRiF.pdf")
     FRiF_PNG = os.path.join(QC_folder, args.sample_name + "_FRiF.png")
 
-    if not os.path.exists(cFRiF_PDF) or args.new_start:
+    if not os.path.exists(cFRiF_PDF) or args.force:
         anno_list = list()
         anno_files = list()
 
@@ -2954,7 +2954,7 @@ def main():
     pm.timestamp("### Calculate cumulative and terminal fraction of reads in features (cFRiF/FRiF)")
 
     # Calculate size of genome
-    if not pm.get_stat("Genome_size") or args.new_start:
+    if not pm.get_stat("Genome_size") or args.force:
         genome_size = int(pm.checkprint(
             ("awk '{sum+=$2} END {printf \"%.0f\", sum}' " +
              res.chrom_sizes)))
@@ -2962,7 +2962,7 @@ def main():
     else:
         genome_size = int(pm.get_stat("Genome_size"))
 
-    if not os.path.exists(cFRiF_PDF) or args.new_start:
+    if not os.path.exists(cFRiF_PDF) or args.force:
         if args.prioritize:
             # Count bases, not reads
             # return to original priority ranked order
