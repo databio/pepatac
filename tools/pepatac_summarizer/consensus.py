@@ -8,11 +8,9 @@ Two selectable methods (``--consensus-method``):
     peak's overlap neighborhood (ORIGINAL boundaries, no merging), then
     keeping peaks present in ``>= min_samples`` samples with
     ``score >= min_score``. Use this to reproduce pre-existing consensus peak
-    sets exactly. The library functions below default to ``legacy`` (with
-    ``min_score=5``); the summarizer CLI, and so the project pipeline,
-    defaults to ``reproducible``.
+    sets exactly.
 
-``reproducible`` (new; the CLI default)
+``reproducible`` (new; the default for both the library and the CLI)
     Same boundary-preserving grouping, but inclusion is gated by cross-sample
     REPRODUCIBILITY rather than a hard score floor. A peak that is called in a
     high fraction of samples is kept even if individually weak -- recovering
@@ -28,9 +26,11 @@ Two selectable methods (``--consensus-method``):
     ``aligned_{genome}/{sample}_smooth_shift.bw``), two more things happen:
     the sidecar gains ``signal_offset``, ``bimodality`` and
     ``high_confidence`` columns, and off-center peaks are recentered on the
-    combined signal max. Recentering is on by default (``recenter=True``;
-    ``--no-recenter`` on the CLI). Without pyBigWig or the tracks, both are
-    skipped with a message and peaks keep their called coordinates.
+    combined signal max if recentering is turned on (``recenter=True``;
+    ``--recenter`` on the CLI). It is off by default: on the gold ENCODE set
+    it moved most shifted peaks farther from cCRE centers
+    (dev/consensus_bakeoff/run_recenter.py). Without pyBigWig or the tracks,
+    both are skipped with a message and peaks keep their called coordinates.
 
 Rationale for these choices is documented in dev/consensus_bakeoff/ (the
 four-method bake-off + ENCODE cCRE benchmark): ``legacy`` has the best
@@ -54,6 +54,15 @@ except ImportError:                      # signal annotations are optional
 
 LEGACY = "legacy"
 REPRODUCIBLE = "reproducible"
+
+
+def default_min_score(method, min_score=None):
+    """Method-aware score floor: an explicit ``min_score`` wins; otherwise 5
+    for ``legacy`` (the released floor) and 0 for ``reproducible`` (so
+    reproducibility, not score, gates inclusion)."""
+    if min_score is not None:
+        return min_score
+    return 5.0 if method == LEGACY else 0.0
 _BC_BIMODAL = 0.555      # bimodality coefficient above uniform => two-moded
 
 
@@ -150,9 +159,9 @@ def collapse_peaks(
     sample_names,
     chrom_sizes=None,
     min_samples=2,
-    min_score=5.0,
+    min_score=None,
     min_olap=1,
-    method=LEGACY,
+    method=REPRODUCIBLE,
     repro_cutoff=0.6,
 ):
     """Collapse per-sample peaks into a consensus set.
@@ -162,10 +171,11 @@ def collapse_peaks(
         sample_names: corresponding sample names.
         chrom_sizes: unused (accepted for signature compatibility).
         min_samples: minimum distinct samples a peak must appear in.
-        min_score: score floor. In ``legacy`` this is a hard cutoff (default 5).
-            In ``reproducible`` it is an OPTIONAL extra floor (default 0 = off).
+        min_score: score floor. ``None`` (default) means 5 for ``legacy``
+            (a hard cutoff) and 0 (off) for ``reproducible``, where a value
+            > 0 is an optional extra floor on top of reproducibility.
         min_olap: minimum overlap in bp to consider two peaks overlapping.
-        method: ``legacy`` or ``reproducible``.
+        method: ``reproducible`` (default) or ``legacy``.
         repro_cutoff: reproducible mode only -- keep a peak whose reproducibility
             (fraction of samples it is called in) is >= this value, regardless
             of score. Default 0.6 (present in >= 60% of samples). Tunable.
@@ -175,6 +185,7 @@ def collapse_peaks(
         strings and confidence_rows are (chrom, start, end, name, n_samples,
         reproducibility, score) tuples for the sidecar.
     """
+    min_score = default_min_score(method, min_score)
     n_total = len(sample_names)
     survivors = _collapse_one_genome(peak_files, sample_names, min_olap)
 
@@ -279,7 +290,7 @@ def _rewrite_coords(line, start, end, summit_offset):
     return "\t".join(f)
 
 
-def _recenter_and_annotate(lines, conf_rows, bws, recenter=True,
+def _recenter_and_annotate(lines, conf_rows, bws, recenter=False,
                            offset_threshold=0.25):
     """Single pass over the per-sample signal: read each peak's coverage profile
     ONCE and use it for BOTH (optional) recentering and the confidence
@@ -445,19 +456,21 @@ def calculate_consensus_peaks(
     results_subdir,
     project_name,
     min_samples=2,
-    min_score=5.0,
+    min_score=None,
     min_olap=1,
-    method=LEGACY,
+    method=REPRODUCIBLE,
     repro_cutoff=0.6,
-    recenter=True,
+    recenter=False,
     distinct="drop",
 ):
     """Calculate per-genome consensus peaks for the project.
 
     Writes ``{project}_{genome}_consensusPeaks.narrowPeak`` and, for the
     ``reproducible`` method, a ``{project}_{genome}_consensusPeaks_confidence.tsv``
-    sidecar. ``recenter`` and ``distinct`` apply to ``reproducible`` only. With
-    ``recenter`` (the default, matching the CLI), off-center peaks are shifted
+    sidecar. ``method`` defaults to ``reproducible`` and ``min_score=None`` to
+    the method-aware floor, as in ``collapse_peaks`` and the CLI.
+    ``recenter`` and ``distinct`` apply to ``reproducible`` only. With
+    ``recenter`` (off by default, matching the CLI), off-center peaks are shifted
     onto their signal max with an overlap-guard; this needs pyBigWig and the
     per-sample coverage tracks, and is skipped with a message without them.
     Returns {genome -> consensus peak file}.

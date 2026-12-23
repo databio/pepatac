@@ -1,7 +1,7 @@
 # Core pepkit stack
 eido>=0.2.4
 looper>=2.1.1
-pipestat>=0.12.1
+pipestat>=0.13.1
 ubiquerg>=0.8.1
 yacman>=1.0.0
 
@@ -27,7 +27,7 @@ matplotlib>=3.5
 # (the container's version) -- the lowest 0.9.x wheel on PyPI is 0.9.1.
 gtars>=0.9.1
 # pyBigWig: read per-sample coverage tracks for the reproducible consensus
-# confidence annotations (signal-centeredness, bimodality) and recentering.
+# confidence annotations (signal-centeredness, bimodality) and optional recentering.
 # Optional at runtime (consensus.py degrades gracefully if absent), but pinned
 # so the annotations are available by default.
 pyBigWig>=0.3.18

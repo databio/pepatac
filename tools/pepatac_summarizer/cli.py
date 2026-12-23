@@ -52,10 +52,12 @@ def main():
                         help="reproducible method: keep a peak called in at "
                              "least this fraction of samples regardless of "
                              "score (default 0.6).")
-    parser.add_argument("--no-recenter", action="store_false", dest="recenter",
-                        help="reproducible method: turn off recentering, which "
-                             "is on by default. Recentering shifts off-center "
-                             "consensus peaks onto their combined signal max "
+    parser.add_argument("--recenter", action="store_true", default=False,
+                        help="reproducible method: turn on recentering (off "
+                             "by default; on the gold ENCODE set it moved "
+                             "peaks away from cCRE centers). Recentering shifts "
+                             "off-center consensus peaks onto their combined "
+                             "signal max "
                              "(overlap-guarded, so a shift never collides with "
                              "a neighbor). It needs pyBigWig and each sample's "
                              "*_exact_shift.bw or *_smooth_shift.bw coverage "
@@ -73,13 +75,27 @@ def main():
                              "overlaps. Distinct peaks avoid read double-counting "
                              "in the counts step.")
     parser.add_argument("-F", "--frip-ref-peaks",
-                        help="Reference peak set for counts table")
+                        help="Reference peak set (narrowPeak/BED) to build "
+                             "the counts table on, instead of the consensus "
+                             "peaks")
     parser.add_argument("-V", "--poverlap", action="store_true",
-                        help="Calculate percentage overlap in counts table")
+                        help="Not supported by the Python summarizer; "
+                             "ignored with a warning")
     parser.add_argument("-Z", "--normalized", action="store_true",
                         help="Use normalized read counts")
 
     args = parser.parse_args()
+
+    ref_peaks = None
+    if args.frip_ref_peaks:
+        ref_peaks = Path(args.frip_ref_peaks).expanduser().resolve()
+        if not ref_peaks.is_file():
+            print(f"Error: --frip-ref-peaks file not found: {ref_peaks}")
+            return 1
+
+    if args.poverlap:
+        print("Warning: --poverlap is not supported by the Python summarizer "
+              "and is ignored.")
 
     project = peppy.Project(args.config)
     project_name = project.name
@@ -130,11 +146,9 @@ def main():
         str(results_subdir), str(summary_dir), project_name
     )
 
-    # Method-aware min_score default: legacy keeps the released floor of 5;
-    # reproducible defaults to 0 so reproducibility (not score) gates inclusion.
+    # min_score=None -> the library's method-aware default (5 legacy, 0
+    # reproducible), so the CLI and library cannot disagree.
     min_score = args.min_score
-    if min_score is None:
-        min_score = 5.0 if args.consensus_method == "legacy" else 0.0
 
     consensus_files = {}
     if not args.skip_consensus:
@@ -145,10 +159,18 @@ def main():
             recenter=args.recenter, distinct=args.distinct
         )
 
-    if not args.skip_table and consensus_files:
+    # A reference peak set replaces the consensus peaks for the counts table
+    # (as in the R summarizer), with or without --skip-consensus.
+    if ref_peaks is not None:
+        print(f"Using reference peak set for counts table: {ref_peaks}")
+        count_peaks = {g: str(ref_peaks) for g in sample_table["genome"].unique()}
+    else:
+        count_peaks = consensus_files
+
+    if not args.skip_table and count_peaks:
         calculate_peak_counts(
             sample_table, str(summary_dir), str(results_subdir), project_name,
-            consensus_files, normalized=args.normalized, poverlap=args.poverlap
+            count_peaks, normalized=args.normalized, poverlap=args.poverlap
         )
 
     print("Successfully produced project summary.")

@@ -436,9 +436,8 @@ fi
 
 declare -a requiredRPackages=("optigrab" "devtools" "GenomicDistributions" "PEPATACr" "data.table" "pepr" "gplots" "grid" "ggplot2" "scales" "IRanges" "GenomicRanges")
 for package in ${requiredRPackages[@]}; do
-    cmd=$(echo "Rscript -e 'library(\"$package\")'")
-    packageInstalled=$(eval $cmd 2>&1)
-    if [[ "$packageInstalled" == *Error* ]]; then
+    # exit status, not output text: a missing Rscript must fail too
+    if ! Rscript -e "library(\"$package\")" >/dev/null 2>&1; then
         echo $(warn "WARNING: Please install the R package, $package, and checkinstall again.")
         printf "\n"
         NATIVE_INSTALL=1
@@ -471,8 +470,13 @@ else
     if [ -d "$PEPATAC_ENV/conda-meta" ] || conda env list | awk '{print $1}' | grep -qxF "$PEPATAC_ENV"; then
         conda activate "$PEPATAC_ENV"
 
+        _SAVED_R_LIBS="${R_LIBS-}"; _SAVED_R_LIBS_USER="${R_LIBS_USER-}"
         unset PYTHONPATH
-        unset R_LIBS
+        # Point R at the env's own library first. Unsetting R_LIBS is not
+        # enough: ~/.Renviron or an R module can put a system library first,
+        # and packages built for another R (e.g. stringi) then fail to load.
+        export R_LIBS="$CONDA_PREFIX/lib/R/library"
+        export R_LIBS_USER="$CONDA_PREFIX/lib/R/library"
 
         # Check Python
         if ! is_executable "python"; then
@@ -790,9 +794,8 @@ else
 
         declare -a requiredRPackages=("optigrab" "devtools" "GenomicDistributions" "PEPATACr" "data.table" "pepr" "gplots" "grid" "ggplot2" "scales" "IRanges" "GenomicRanges")
         for package in ${requiredRPackages[@]}; do
-            cmd=$(echo "Rscript -e 'library(\"$package\")'")
-            packageInstalled=$(eval $cmd 2>&1)
-            if [[ "$packageInstalled" == *Error* ]]; then
+            # exit status, not output text: a missing Rscript must fail too
+            if ! Rscript -e "library(\"$package\")" >/dev/null 2>&1; then
                 echo $(warn "WARNING: Please install the R package, $package, and checkinstall again.")
                 printf "\n"
                 CONDA_INSTALL=1
@@ -802,6 +805,10 @@ else
         done
 
         conda deactivate
+        # restore so the env's library does not leak into the bulker check
+        export R_LIBS="$_SAVED_R_LIBS" R_LIBS_USER="$_SAVED_R_LIBS_USER"
+        [ -z "$_SAVED_R_LIBS" ] && unset R_LIBS
+        [ -z "$_SAVED_R_LIBS_USER" ] && unset R_LIBS_USER
     else
         echo -e "The pepatac conda environment is not present."
         CONDA_INSTALL=1

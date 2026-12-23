@@ -93,7 +93,7 @@ def test_collapse_peaks_single_file(sample_results):
 
     lines, confidence = collapse_peaks(
         [str(peak_file)], ["sample1"], chrom_sizes,
-        min_samples=2, min_score=5.0, min_olap=1
+        min_samples=2, min_score=5.0, min_olap=1, method="legacy"
     )
     assert lines == []
     assert confidence == []
@@ -111,7 +111,7 @@ def test_collapse_peaks_two_overlapping(tmp_path):
 
     lines, confidence = collapse_peaks(
         [str(peak1), str(peak2)], ["sample1", "sample2"], chrom_sizes,
-        min_samples=2, min_score=5.0, min_olap=1
+        min_samples=2, min_score=5.0, min_olap=1, method="legacy"
     )
 
     assert len(lines) == 1
@@ -134,7 +134,7 @@ def test_collapse_peaks_non_overlapping(tmp_path):
 
     lines, confidence = collapse_peaks(
         [str(peak1), str(peak2)], ["sample1", "sample2"], chrom_sizes,
-        min_samples=2, min_score=5.0, min_olap=1
+        min_samples=2, min_score=5.0, min_olap=1, method="legacy"
     )
 
     assert lines == []
@@ -153,8 +153,47 @@ def test_collapse_peaks_min_score_filter(tmp_path):
 
     lines, confidence = collapse_peaks(
         [str(peak1), str(peak2)], ["sample1", "sample2"], chrom_sizes,
-        min_samples=2, min_score=5.0, min_olap=1
+        min_samples=2, min_score=5.0, min_olap=1, method="legacy"
     )
 
     assert lines == []
     assert confidence == []
+
+
+def _weak_reproducible_pair(tmp_path):
+    """Two samples sharing one peak, scores 3 and 4: reproducible (2/2) but
+    under the legacy score floor of 5. (Distinct scores: tied maxima would
+    both survive the neighborhood-max step.)"""
+    files = []
+    for i, name in enumerate(["s1", "s2"]):
+        f = tmp_path / f"{name}.narrowPeak"
+        f.write_text(f"chr1\t{1000 + 50 * i}\t{2000 + 50 * i}\tp{i}\t{3 + i}\t.\t5.0\t2.0\t1.0\t500\n")
+        files.append(str(f))
+    return files, ["s1", "s2"]
+
+
+def test_collapse_peaks_defaults_to_reproducible_without_score_floor(tmp_path):
+    """Library defaults match the CLI: reproducible, no score floor."""
+    files, names = _weak_reproducible_pair(tmp_path)
+    lines, confidence = collapse_peaks(files, names)
+    assert len(lines) == 1
+    assert confidence[0][5] == 1.0      # reproducibility
+
+
+def test_collapse_peaks_reproducible_unset_min_score_means_no_floor(tmp_path):
+    """method='reproducible' alone must not inherit the legacy floor of 5."""
+    files, names = _weak_reproducible_pair(tmp_path)
+    lines, _ = collapse_peaks(files, names, method="reproducible")
+    assert len(lines) == 1
+
+
+def test_collapse_peaks_legacy_unset_min_score_keeps_floor_of_5(tmp_path):
+    files, names = _weak_reproducible_pair(tmp_path)
+    lines, _ = collapse_peaks(files, names, method="legacy")
+    assert lines == []
+
+
+def test_collapse_peaks_explicit_min_score_applies_to_reproducible(tmp_path):
+    files, names = _weak_reproducible_pair(tmp_path)
+    lines, _ = collapse_peaks(files, names, method="reproducible", min_score=5.0)
+    assert lines == []
