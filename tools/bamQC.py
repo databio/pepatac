@@ -28,6 +28,24 @@ import numpy as np
 _LOGGER = logging.getLogger(__name__)
 
 
+MITO_NAME_FRAGMENTS = ("chrm", "rcrsd")
+
+
+def is_mitochondrial(chrom):
+    """Say whether a contig name looks mitochondrial.
+
+    Written as `('chrm' or 'rcrsd') in chrom.lower()` before, which Python
+    reads as `'chrm' in chrom.lower()`: the `or` picks the first truthy
+    string and the second name is never tested, so an rCRSd contig was
+    treated as nuclear.
+
+    :param str chrom: contig name
+    :return bool: whether it names a mitochondrial contig
+    """
+    name = chrom.lower()
+    return any(fragment in name for fragment in MITO_NAME_FRAGMENTS)
+
+
 class bamQC(pararead.ParaReadProcessor):
     def __init__(self, reads_filename, n_proc, out_filename, verbosity):
         """
@@ -131,9 +149,16 @@ class bamQC(pararead.ParaReadProcessor):
             mitoCount = 0
             isPE = isPaired(self.fetch_chunk(chrom))   
             flags = countFlags(self.fetch_chunk(chrom))
-            if ('chrm' or 'rcrsd') in chrom.lower():
+            if is_mitochondrial(chrom):
                 _LOGGER.debug("-- mitochondrial chromosome: " + str(chrom) + " --")
-                mitoCount = mitoCount + float(flags['num_pairs'])
+                # Count in the unit the denominator uses: pairs for
+                # paired-end data, reads for single-end. num_pairs is zero on
+                # single-end data, where no read carries the paired flag, so
+                # using it alone reported no mitochondrial reads at all.
+                if isPE:
+                    mitoCount = mitoCount + float(flags['num_pairs'])
+                else:
+                    mitoCount = mitoCount + float(flags['num_reads'])
                 chrStats = {'mitoReads':mitoCount}         
                 #chrStats.update(flags)
                 np.save(chrom_out_file, chrStats)

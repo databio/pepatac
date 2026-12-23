@@ -15,7 +15,13 @@ TEST_PATH = os.path.dirname(__file__)
 sys.path.append(os.path.join(TEST_PATH, "..", "pipelines"))
 sys.path.append(os.path.join(TEST_PATH, "..", "tools"))
 
-from pepatac import duplicates_as_reads
+from bamQC import is_mitochondrial
+from pepatac import (
+    duplicates_as_reads,
+    prealignment_aligned_reads,
+    preseq_count_filter,
+    preseq_input,
+)
 
 
 class TestDuplicatesAsReads:
@@ -61,3 +67,53 @@ class TestDuplicatesAsReads:
             reported_by_samblaster, "samblaster", True)
         assert duplicate_reads == 4
         assert aligned_reads - duplicate_reads == 2497
+
+
+class TestPreseq:
+    """The complexity curve and its depth marker must be in the same unit."""
+
+    def test_paired_end_curve_and_marker_count_fragments(self, tmp_path):
+        missing = str(tmp_path / "counts.txt")
+        assert preseq_input(True, "x.bam", missing) == "-P -B x.bam"
+        assert preseq_count_filter(True) == "-c -F 4 -f 64"
+
+    def test_single_end_curve_and_marker_count_reads(self, tmp_path):
+        missing = str(tmp_path / "counts.txt")
+        assert preseq_input(False, "x.bam", missing) == "-B x.bam"
+        assert preseq_count_filter(False) == "-c -F 4"
+
+    @pytest.mark.parametrize("paired_end", [True, False])
+    def test_gtars_counts_replace_the_bam(self, paired_end, tmp_path):
+        counts = tmp_path / "counts.txt"
+        counts.write_text("")  # an empty file is a failed run, not counts
+        assert "-B x.bam" in preseq_input(paired_end, "x.bam", str(counts))
+        counts.write_text("1\t10\n")
+        assert preseq_input(paired_end, "x.bam", str(counts)) == (
+            "-H " + str(counts))
+
+
+class TestMitochondrialContigNames:
+    """Both configured mitochondrial names have to be recognized.
+
+    The test was written `('chrm' or 'rcrsd') in chrom.lower()`, which Python
+    evaluates as `'chrm' in chrom.lower()`, so the second name never ran.
+    """
+
+    @pytest.mark.parametrize(
+        "chrom", ["chrM", "ChrM", "chrMT", "ChrMT", "rCRSd", "rcrsd"])
+    def test_mitochondrial_contigs_are_recognized(self, chrom):
+        assert is_mitochondrial(chrom)
+
+    @pytest.mark.parametrize("chrom", ["chr1", "chrX", "chr22", "chrUn_KI270302v1"])
+    def test_nuclear_contigs_are_not(self, chrom):
+        assert not is_mitochondrial(chrom)
+
+
+class TestPrealignmentAlignedReads:
+    """A prealignment runs bowtie2 on R1 alone, whatever the sample is."""
+
+    def test_single_end_count_is_already_reads(self):
+        assert prealignment_aligned_reads("1105", False) == 1105
+
+    def test_paired_end_count_is_one_read_per_pair(self):
+        assert prealignment_aligned_reads("1105", True) == 2210
