@@ -2089,10 +2089,9 @@ def main():
     anno_zip = os.path.join(raw_folder,
                             args.genome_assembly + "_annotations.bed.gz")
 
-    if (not os.path.exists(anno_local) and
-        not os.path.exists(anno_zip) and
-        res.feat_annotation and os.path.exists(res.feat_annotation) or
-        args.force):
+    if (res.feat_annotation and os.path.exists(res.feat_annotation) and
+        (args.force or (not os.path.exists(anno_local) and
+                        not os.path.exists(anno_zip)))):
 
         if res.feat_annotation.endswith(".gz"):
             cmd1 = ("ln -sf " + res.feat_annotation + " " + anno_zip)
