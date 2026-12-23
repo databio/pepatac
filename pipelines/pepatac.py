@@ -257,6 +257,39 @@ def report_message(pm, report_file, message, annotation=None):
     pm._safe_write_to_file(report_file, message)
 
 
+def duplicates_as_reads(dup_count, deduplicator, paired_end):
+    """Convert a deduplicator's duplicate count into a number of reads.
+
+    `Aligned_reads` counts alignment records, both mates of a pair included,
+    and `Dedup_aligned_reads` is `Aligned_reads` minus this number, so the
+    two have to be in the same unit. The deduplicators do not agree on one:
+
+    - samblaster reports "read ids", which are templates: one per duplicate
+      pair on paired-end data.
+    - picard's READ_PAIR_DUPLICATES column counts pairs as well.
+    - samtools markdup's DUPLICATE TOTAL already counts reads, both mates
+      included, on paired-end and single-end data alike.
+
+    So the pair-based counts are doubled for paired-end data and the samtools
+    count is left alone. Previously the samtools count was halved instead,
+    which made the three deduplicators agree with each other but left every
+    one of them reporting half the duplicate reads on paired-end data, with
+    `Dedup_aligned_reads` correspondingly too high.
+
+    :param float dup_count: the number the deduplicator's log reports
+    :param str deduplicator: name of the deduplicator that produced it
+    :param bool paired_end: whether the sample is paired-end
+    :return float: the duplicate count as a number of reads
+    """
+    if not paired_end:
+        return dup_count
+    if deduplicator == "samtools":
+        # Already counts both mates.
+        return dup_count
+    # samblaster, picard and the samblaster fallback count pairs.
+    return dup_count * 2
+
+
 def calc_frip(bamfile, peakfile, frip_func, pipeline_manager,
               aligned_reads_key="Aligned_reads"):
     """
@@ -1331,10 +1364,10 @@ def main():
 
         if not dr or not dr.strip():
             pm.info("DEBUG: dr didn't work correctly")
-            dr = ar
-        dr = float(dr)
-        if args.deduplicator == "samtools":
-            dr = dr/2
+            dr = ar  # already a number of reads
+        else:
+            dr = duplicates_as_reads(
+                float(dr), args.deduplicator, args.paired_end)
 
         pdar = ar - dr
         dar = round(float(pdar) * 100 / float(tr), 2)

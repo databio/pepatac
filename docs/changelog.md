@@ -13,6 +13,7 @@ All notable changes to this project will be documented in this file.
 - Docs: install, tutorial and asset pages use refgenie 1.0 commands (`REFGENIE_HOME_PATH`, `refgenie init`, `refgenie pull`), with a migration table from refgenie 0.12 in `docs/assets.md`. They also explain how to supply the TSS, blacklist and feature annotation files, which the public refgenie 1.0 server does not serve yet.
 
 ### Fixed
+- `Duplicate_reads` counts reads for every deduplicator. For paired-end samples it counted pairs, so it was half the true value and `Dedup_aligned_reads`, `Dedup_alignment_rate`, `Dedup_total_efficiency` and the fragment-class fractions (`NFR_frac`, `mono_frac`, ...) were computed from too many reads. For single-end samples only `--deduplicator samtools` changes; its count was halved. To correct an earlier paired-end run, double `Duplicate_reads` and subtract it from `Aligned_reads`.
 - `pipelines/pepatac.py`: when the deduplicator log yields no count (no output, or only whitespace), fall back to the aligned-read count instead of crashing. The old check used `and` where it needed `or`.
 
 ### Removed
