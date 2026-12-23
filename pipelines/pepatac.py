@@ -1265,8 +1265,8 @@ def main():
     ngstk.make_dir(QC_folder)
 
     bamQC = os.path.join(QC_folder, args.sample_name + "_bamQC.tsv")
-    dup_histogram = os.path.join(
-        QC_folder, args.sample_name + "_dup_histogram.txt")
+    dup_counts = os.path.join(
+        QC_folder, args.sample_name + "_duplicate_counts.txt")
     if args.qc_backend == "gtars":
         gtars_cmd_callable = ngstk.check_command("gtars")
         if gtars_cmd_callable:
@@ -1277,11 +1277,14 @@ def main():
             cmd += " -t " + str(pm.cores)
             cmd += " -o " + bamQC
             # The duplicate counts preseq needs, from the same pass over the
-            # BAM, when this gtars can write them.
+            # BAM, when this gtars can write them. gtars counts paired-end data
+            # by whole fragments, which is not the curve `preseq -B` gives, so
+            # only single-end samples use them.
             bamqc_help = subprocess.run("gtars uniwig bamqc --help", shell=True,
                                         capture_output=True, text=True)
-            if "--histogram" in (bamqc_help.stdout + bamqc_help.stderr):
-                cmd += " --histogram " + dup_histogram
+            if (not args.paired_end and "--duplicate-counts" in
+                    (bamqc_help.stdout + bamqc_help.stderr)):
+                cmd += " --duplicate-counts " + dup_counts
         else:
             pm.fail_pipeline(RuntimeError(
                 "Could not call 'gtars'. "
@@ -1611,10 +1614,10 @@ def main():
 
         pm.timestamp("### Calculate library complexity")
 
-        # preseq reads the histogram in seconds; without one it counts the BAM
+        # preseq reads the counts in seconds; without them it counts the BAM
         # itself, in minutes, with the same result.
-        if os.path.isfile(dup_histogram) and os.path.getsize(dup_histogram):
-            preseq_input = " -H " + dup_histogram
+        if os.path.isfile(dup_counts) and os.path.getsize(dup_counts):
+            preseq_input = " -H " + dup_counts
         else:
             preseq_input = " -B " + mapping_genome_bam
         cmd2 = (tools.preseq + " lc_extrap -v -o " + preseq_yield +
