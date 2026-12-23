@@ -12,6 +12,7 @@ __version__ = "0.14.0"
 from argparse import ArgumentParser
 import os
 import re
+import subprocess
 import sys
 import tempfile
 import pypiper
@@ -1215,6 +1216,8 @@ def main():
     ngstk.make_dir(QC_folder)
 
     bamQC = os.path.join(QC_folder, args.sample_name + "_bamQC.tsv")
+    dup_histogram = os.path.join(
+        QC_folder, args.sample_name + "_dup_histogram.txt")
     if args.qc_backend == "gtars":
         gtars_cmd_callable = ngstk.check_command("gtars")
         if gtars_cmd_callable:
@@ -1224,6 +1227,12 @@ def main():
             # mito removal); output matches the single-threaded run
             cmd += " -t " + str(pm.cores)
             cmd += " -o " + bamQC
+            # The duplicate counts preseq needs, from the same pass over the
+            # BAM, when this gtars can write them.
+            bamqc_help = subprocess.run("gtars uniwig bamqc --help", shell=True,
+                                        capture_output=True, text=True)
+            if "--histogram" in (bamqc_help.stdout + bamqc_help.stderr):
+                cmd += " --histogram " + dup_histogram
         else:
             pm.fail_pipeline(RuntimeError(
                 "Could not call 'gtars'. "
@@ -1534,8 +1543,6 @@ def main():
     ############################################################################
     #                     Calculate library complexity                         #
     ############################################################################
-    preseq_output = os.path.join(
-        QC_folder, args.sample_name + "_preseq_out.txt")
     preseq_yield = os.path.join(
         QC_folder, args.sample_name + "_preseq_yield.txt")
     preseq_counts = os.path.join(
@@ -1555,12 +1562,14 @@ def main():
 
         pm.timestamp("### Calculate library complexity")
 
-        cmd1 = (tools.preseq + " c_curve -v -o " + preseq_output +
-                " -B " + mapping_genome_bam)
-        pm.run(cmd1, preseq_output)
-
+        # preseq reads the histogram in seconds; without one it counts the BAM
+        # itself, in minutes, with the same result.
+        if os.path.isfile(dup_histogram) and os.path.getsize(dup_histogram):
+            preseq_input = " -H " + dup_histogram
+        else:
+            preseq_input = " -B " + mapping_genome_bam
         cmd2 = (tools.preseq + " lc_extrap -v -o " + preseq_yield +
-                " -B " + mapping_genome_bam)
+                preseq_input)
         pm.run(cmd2, preseq_yield, nofail=True)
 
         if os.path.exists(preseq_yield):
