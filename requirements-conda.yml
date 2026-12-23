@@ -60,8 +60,7 @@ dependencies:
       - pysam>=0.16
       - python-Levenshtein>=0.12
       - pyyaml>=3.13
-      - refgenconf>=0.13.1
-      - refgenie>=0.13.0,<1.0.0
+      - refgenie>=1.0.0a3
       - matplotlib>=3.5
       - gtars>=0.9.1
       - pyBigWig>=0.3.18

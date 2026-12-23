@@ -3,10 +3,23 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.15.0] -- TBD
+
 ### Changed
+- Move to refgenie 1.0. PEPATAC now requires `refgenie>=1.0.0a3` and no longer uses `refgenconf` or the legacy refgenie 0.12/0.13 line; both are dropped from `requirements.txt` and `requirements-conda.yml`. To keep using refgenie 0.12/0.13, stay on PEPATAC 0.14.
+- `sample_pipeline_interface.yaml`: the looper `pre_submit` hook is now `refgenie.integrations.looper.populate`, which ships with refgenie 1.0, in place of `refgenconf.looper_refgenie_populate`. It reads `$REFGENIE_DB_CONFIG_PATH` (`var_templates.refgenie_db_config`) instead of `$REFGENIE`, and falls back to refgenie's default database under `$REFGENIE_HOME_PATH` when that is unset.
+- `sample_pipeline_interface.yaml`: genome and prealignment indexes use the refgenie 1.0 seek keys `bowtie2_index.bowtie2_index` and `bwa_index.bwa_index`, which point straight at the index prefix, in place of `bowtie2_index.dir` and `bwa_index.dir`.
+- `pipelines/pepatac.yaml`: `genome_config` reads `${REFGENIE_DB_CONFIG_PATH}` instead of `${REFGENIE}`.
+- Docs: install, tutorial and asset pages use refgenie 1.0 commands (`REFGENIE_HOME_PATH`, `refgenie init`, `refgenie pull`), with a migration table from refgenie 0.12 in `docs/assets.md`. They also explain how to supply the TSS, blacklist and feature annotation files, which the public refgenie 1.0 server does not serve yet.
 - Requires pypiper 0.16 (`piper>=0.16.0`). The pipeline config (`pepatac.yaml`) is now declared with pypiper's strict config: a key in the config file that the pipeline does not know is an error, so a misspelled key is caught at startup.
 - `Mapped_reads` and `Aligned_reads` are reported as numbers, not text, and the output schema says so.
 - Uses pypiper 0.16's restart flags. Under `looper rerun`, the sample pipeline interface passes `--resume`, so a failed run continues without editing the interface. `--recover` is now `--resume` (`-R` still works), `-N`/`--new-start` is now `--force`, and `--force-follow` is now `--always-follow`. A sample run in a folder that already holds results stops unless you give `--resume` or `--force`. The project pipeline (`looper runp`) rebuilds the summary every time it runs, so new samples are always included. `--resume` is ignored there.
+
+### Fixed
+- `pipelines/pepatac.py`: when the deduplicator log yields no count (no output, or only whitespace), fall back to the aligned-read count instead of crashing. The old check used `and` where it needed `or`.
+
+### Removed
+- `pipelines/pepatac.py`: the unused `refgenconf` import, and the workaround that rewrote a `--genome-index` or `--prealignment-index` path ending in `.` into a full index prefix. refgenie 1.0 hands over the full prefix, so pass that.
 
 ## [0.14.0] -- 2026-11-17
 
@@ -27,6 +40,7 @@ All notable changes to this project will be documented in this file.
 - Documentation: TSSE cutoff guidance with `refgene_anno` asset reference ([#235](https://github.com/databio/pepatac/issues/235)); custom adapter file usage ([#252](https://github.com/databio/pepatac/issues/252)); `$REFGENIE`-required workaround when using manual paths ([#251](https://github.com/databio/pepatac/issues/251)); `PEPATAC_completed.flag` handling in the count-table workflow ([#215](https://github.com/databio/pepatac/issues/215)); `TypeError: 'NoneType' object is not iterable` troubleshooting ([#216](https://github.com/databio/pepatac/issues/216)); `_peaks_coverage.bed` and `_ref_peaks_coverage.bed` column formats ([#233](https://github.com/databio/pepatac/issues/233)); "Running a non-refgenie genome through looper" subsection ([#231](https://github.com/databio/pepatac/issues/231)).
 
 ### Changed
+- Library complexity is faster: `preseq c_curve` is no longer run (nothing read its output, `<sample>_preseq_out.txt`), and with `--qc-backend gtars` and a gtars that has `uniwig bamqc --histogram`, `preseq lc_extrap` reads the duplicate counts gtars writes instead of the BAM. The curve is the same.
 - Bump bulker crate to `databio/pepatac:1.1.4` (`rust-gtars` 0.6.0 → 0.9.0; `bowtie2` → 2.5.5).
 - `tools/pepatac_summarizer/consensus.py`: replace the gtars `reduce()`-based consensus (which merged overlapping peaks into bloated regions, contrary to the fixed-width design intent) with a pure-Python boundary-preserving method (no gtars dependency). See the new `--consensus-method` above.
 - Pin the `gtars>=0.9.1` Python binding (used by the `--qc-backend gtars` plots) in `requirements.txt` and `requirements-conda.yml`, and the `rust-gtars=0.9.0` command-line tool in `requirements-conda.yml`, aligning every gtars reference with the 1.1.4 crate. The `rust-gtars` conda package has no Python module, so the conda env needs both.
