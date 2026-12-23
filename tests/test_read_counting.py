@@ -73,20 +73,23 @@ class TestPreseq:
     """The complexity curve and its depth marker must be in the same unit."""
 
     def test_paired_end_curve_and_marker_count_fragments(self, tmp_path):
-        # The gtars histogram looks at R1 starts only, so paired-end data must
-        # not use it even when it exists.
-        histogram = tmp_path / "histogram.txt"
-        histogram.write_text("1\t10\n")
-        assert preseq_input(True, "x.bam", str(histogram)) == "-P -B x.bam"
+        missing = str(tmp_path / "counts.txt")
+        assert preseq_input(True, "x.bam", missing) == "-P -B x.bam"
         assert preseq_count_filter(True) == "-c -F 4 -f 64"
 
-    def test_single_end_uses_the_histogram_when_there_is_one(self, tmp_path):
-        histogram = tmp_path / "histogram.txt"
-        assert preseq_input(False, "x.bam", str(histogram)) == "-B x.bam"
-        histogram.write_text("1\t10\n")
-        assert preseq_input(False, "x.bam", str(histogram)) == (
-            "-H " + str(histogram))
+    def test_single_end_curve_and_marker_count_reads(self, tmp_path):
+        missing = str(tmp_path / "counts.txt")
+        assert preseq_input(False, "x.bam", missing) == "-B x.bam"
         assert preseq_count_filter(False) == "-c -F 4"
+
+    @pytest.mark.parametrize("paired_end", [True, False])
+    def test_gtars_counts_replace_the_bam(self, paired_end, tmp_path):
+        counts = tmp_path / "counts.txt"
+        counts.write_text("")  # an empty file is a failed run, not counts
+        assert "-B x.bam" in preseq_input(paired_end, "x.bam", str(counts))
+        counts.write_text("1\t10\n")
+        assert preseq_input(paired_end, "x.bam", str(counts)) == (
+            "-H " + str(counts))
 
 
 class TestMitochondrialContigNames:

@@ -288,6 +288,8 @@ def duplicates_as_reads(dup_count, deduplicator, paired_end):
         return dup_count
     # samblaster, picard and the samblaster fallback count pairs.
     return dup_count * 2
+
+
 def prealignment_aligned_reads(align_exact, paired_end):
     """Convert bowtie2's "aligned exactly 1 time" count into reads.
 
@@ -305,26 +307,25 @@ def prealignment_aligned_reads(align_exact, paired_end):
     return count * 2 if paired_end else count
 
 
-def preseq_input(paired_end, bam, histogram):
+def preseq_input(paired_end, bam, dup_counts):
     """Choose what preseq builds the library complexity curve from.
 
     Without -P, preseq looks only at where the first read of a pair starts, so
     two different fragments that share that start count as duplicates and the
     library looks less complex than it is. With -P it compares both ends of
-    the fragment. The histogram from gtars is made the first way, so it is
-    only right for single-end data.
+    the fragment. gtars counts paired-end data the second way too, so its
+    counts give the same curve as the BAM for either kind of sample, and
+    preseq reads them in seconds instead of minutes.
 
     :param bool paired_end: whether the sample is paired-end
     :param str bam: path to the coordinate-sorted BAM file
-    :param str histogram: path to the gtars duplicate histogram, which may
-        not exist
+    :param str dup_counts: path to the gtars duplicate counts, which may not
+        exist
     :return str: preseq arguments that name the input
     """
-    if paired_end:
-        return "-P -B " + bam
-    if os.path.isfile(histogram) and os.path.getsize(histogram):
-        return "-H " + histogram
-    return "-B " + bam
+    if os.path.isfile(dup_counts) and os.path.getsize(dup_counts):
+        return "-H " + dup_counts
+    return ("-P -B " if paired_end else "-B ") + bam
 
 
 def preseq_count_filter(paired_end):
@@ -1286,8 +1287,8 @@ def main():
     ngstk.make_dir(QC_folder)
 
     bamQC = os.path.join(QC_folder, args.sample_name + "_bamQC.tsv")
-    dup_histogram = os.path.join(
-        QC_folder, args.sample_name + "_dup_histogram.txt")
+    dup_counts = os.path.join(
+        QC_folder, args.sample_name + "_duplicate_counts.txt")
     if args.qc_backend == "gtars":
         gtars_cmd_callable = ngstk.check_command("gtars")
         if gtars_cmd_callable:
@@ -1298,13 +1299,11 @@ def main():
             cmd += " -t " + str(pm.cores)
             cmd += " -o " + bamQC
             # The duplicate counts preseq needs, from the same pass over the
-            # BAM, when this gtars can write them. They do not fit paired-end
-            # data; see preseq_input.
+            # BAM, when this gtars can write them.
             bamqc_help = subprocess.run("gtars uniwig bamqc --help", shell=True,
                                         capture_output=True, text=True)
-            if (not args.paired_end and
-                    "--histogram" in (bamqc_help.stdout + bamqc_help.stderr)):
-                cmd += " --histogram " + dup_histogram
+            if "--duplicate-counts" in (bamqc_help.stdout + bamqc_help.stderr):
+                cmd += " --duplicate-counts " + dup_counts
         else:
             pm.fail_pipeline(RuntimeError(
                 "Could not call 'gtars'. "
@@ -1635,8 +1634,7 @@ def main():
         pm.timestamp("### Calculate library complexity")
 
         cmd2 = (tools.preseq + " lc_extrap -v -o " + preseq_yield + " " +
-                preseq_input(args.paired_end, mapping_genome_bam,
-                             dup_histogram))
+                preseq_input(args.paired_end, mapping_genome_bam, dup_counts))
         pm.run(cmd2, preseq_yield, nofail=True)
 
         if os.path.exists(preseq_yield):
