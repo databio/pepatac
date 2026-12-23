@@ -121,15 +121,18 @@ def main():
 
     outfolder = os.path.abspath(os.path.join(args.output_parent, "summary"))
     
-    # A summary is built from every sample, so it cannot be continued in
-    # pieces: unless asked to resume, always rebuild it.
-    if not args.resume:
-        args.force = True
+    # A summary is built from every sample, so there is nothing to continue:
+    # it is always rebuilt.
+    resume_ignored = args.resume
+    args.resume = False
+    args.force = True
 
     pm = pypiper.PipelineManager(name="PEPATAC", outfolder=outfolder,
                                  pipestat_record_identifier="summary",
                                  pipestat_pipeline_type="project",
                                  args=args, version=__version__)
+    if resume_ignored:
+        pm.info("--resume is ignored here: the summary is always rebuilt.")
 
     pm.debug(f"\nargs: {args}\n")
 
