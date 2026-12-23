@@ -19,7 +19,8 @@ dependencies:
   # with rust-gtars 0.9.0 (the crate has 2.0.3). This old build also keeps
   # R at 4.4.1.
   - preseq=2.0.2
-  - rust-gtars=0.9.0
+  # Up to 0.11.1, gtars leaves cuts out of the bigWig tracks when reads overlap.
+  - rust-gtars>0.11.1
   - samblaster=0.1.26
   - samtools=1.23.1
   - skewer=0.2.2
