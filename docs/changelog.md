@@ -14,6 +14,9 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 - `Duplicate_reads` counts reads for every deduplicator. For paired-end samples it counted pairs, so it was half the true value and `Dedup_aligned_reads`, `Dedup_alignment_rate`, `Dedup_total_efficiency` and the fragment-class fractions (`NFR_frac`, `mono_frac`, ...) were computed from too many reads. For single-end samples only `--deduplicator samtools` changes; its count was halved. To correct an earlier paired-end run, double `Duplicate_reads` and subtract it from `Aligned_reads`.
+- Library complexity for paired-end samples compares whole fragments (`preseq -P`). It compared only where the first read of each pair starts, so different fragments with the same start counted as duplicates and `Frac_exp_unique_at_10M` was too low. The curve is now in fragments, and the marker for the sample's real depth is too; it was drawn at twice the right depth.
+- `Aligned_reads_<prealignment>` and `Alignment_rate_<prealignment>` were twice the true value for single-end samples, and the rate could pass 100%. This includes the mitochondrial (rCRSd) prealignment. Paired-end samples do not change.
+- `tools/bamQC.py`: treat an rCRSd contig as mitochondrial, and count mitochondrial reads for single-end samples, which always gave 0.
 - `pipelines/pepatac.py`: when the deduplicator log yields no count (no output, or only whitespace), fall back to the aligned-read count instead of crashing. The old check used `and` where it needed `or`.
 
 ### Removed

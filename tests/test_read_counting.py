@@ -15,7 +15,13 @@ TEST_PATH = os.path.dirname(__file__)
 sys.path.append(os.path.join(TEST_PATH, "..", "pipelines"))
 sys.path.append(os.path.join(TEST_PATH, "..", "tools"))
 
-from pepatac import duplicates_as_reads
+from bamQC import is_mitochondrial
+from pepatac import (
+    duplicates_as_reads,
+    prealignment_aligned_reads,
+    preseq_count_filter,
+    preseq_input,
+)
 
 
 class TestDuplicatesAsReads:
@@ -61,3 +67,50 @@ class TestDuplicatesAsReads:
             reported_by_samblaster, "samblaster", True)
         assert duplicate_reads == 4
         assert aligned_reads - duplicate_reads == 2497
+
+
+class TestPreseq:
+    """The complexity curve and its depth marker must be in the same unit."""
+
+    def test_paired_end_curve_and_marker_count_fragments(self, tmp_path):
+        # The gtars histogram looks at R1 starts only, so paired-end data must
+        # not use it even when it exists.
+        histogram = tmp_path / "histogram.txt"
+        histogram.write_text("1\t10\n")
+        assert preseq_input(True, "x.bam", str(histogram)) == "-P -B x.bam"
+        assert preseq_count_filter(True) == "-c -F 4 -f 64"
+
+    def test_single_end_uses_the_histogram_when_there_is_one(self, tmp_path):
+        histogram = tmp_path / "histogram.txt"
+        assert preseq_input(False, "x.bam", str(histogram)) == "-B x.bam"
+        histogram.write_text("1\t10\n")
+        assert preseq_input(False, "x.bam", str(histogram)) == (
+            "-H " + str(histogram))
+        assert preseq_count_filter(False) == "-c -F 4"
+
+
+class TestMitochondrialContigNames:
+    """Both configured mitochondrial names have to be recognized.
+
+    The test was written `('chrm' or 'rcrsd') in chrom.lower()`, which Python
+    evaluates as `'chrm' in chrom.lower()`, so the second name never ran.
+    """
+
+    @pytest.mark.parametrize(
+        "chrom", ["chrM", "ChrM", "chrMT", "ChrMT", "rCRSd", "rcrsd"])
+    def test_mitochondrial_contigs_are_recognized(self, chrom):
+        assert is_mitochondrial(chrom)
+
+    @pytest.mark.parametrize("chrom", ["chr1", "chrX", "chr22", "chrUn_KI270302v1"])
+    def test_nuclear_contigs_are_not(self, chrom):
+        assert not is_mitochondrial(chrom)
+
+
+class TestPrealignmentAlignedReads:
+    """A prealignment runs bowtie2 on R1 alone, whatever the sample is."""
+
+    def test_single_end_count_is_already_reads(self):
+        assert prealignment_aligned_reads("1105", False) == 1105
+
+    def test_paired_end_count_is_one_read_per_pair(self):
+        assert prealignment_aligned_reads("1105", True) == 2210

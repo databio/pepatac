@@ -288,6 +288,60 @@ def duplicates_as_reads(dup_count, deduplicator, paired_end):
         return dup_count
     # samblaster, picard and the samblaster fallback count pairs.
     return dup_count * 2
+def prealignment_aligned_reads(align_exact, paired_end):
+    """Convert bowtie2's "aligned exactly 1 time" count into reads.
+
+    A prealignment always runs bowtie2 on R1 alone (-U). For a paired-end
+    sample that is one read per pair, so the count is doubled to match
+    `Trimmed_reads`, which counts both mates. For a single-end sample it is
+    every read already. Doubling it anyway reported twice the reads and twice
+    the rate, which could pass 100%.
+
+    :param str | float align_exact: the number from bowtie2's summary
+    :param bool paired_end: whether the sample is paired-end
+    :return float: that count as a number of reads
+    """
+    count = float(align_exact)
+    return count * 2 if paired_end else count
+
+
+def preseq_input(paired_end, bam, histogram):
+    """Choose what preseq builds the library complexity curve from.
+
+    Without -P, preseq looks only at where the first read of a pair starts, so
+    two different fragments that share that start count as duplicates and the
+    library looks less complex than it is. With -P it compares both ends of
+    the fragment. The histogram from gtars is made the first way, so it is
+    only right for single-end data.
+
+    :param bool paired_end: whether the sample is paired-end
+    :param str bam: path to the coordinate-sorted BAM file
+    :param str histogram: path to the gtars duplicate histogram, which may
+        not exist
+    :return str: preseq arguments that name the input
+    """
+    if paired_end:
+        return "-P -B " + bam
+    if os.path.isfile(histogram) and os.path.getsize(histogram):
+        return "-H " + histogram
+    return "-B " + bam
+
+
+def preseq_count_filter(paired_end):
+    """Build the samtools view filter for the preseq observed-depth counts.
+
+    The two numbers in `<sample>_preseq_counts.txt` mark the sample's real
+    depth on the library complexity plot, so they have to be in the unit of
+    the curve they are drawn on. For paired-end data that is fragments (see
+    preseq_input), so this counts one read of each pair. Counting both mates
+    put the marker at twice the right depth, past the end of the curve.
+
+    :param bool paired_end: whether the sample is paired-end
+    :return str: samtools view arguments that count what preseq counted
+    """
+    if paired_end:
+        return "-c -F 4 -f 64"
+    return "-c -F 4"
 
 
 def calc_frip(bamfile, peakfile, frip_func, pipeline_manager,
@@ -489,7 +543,7 @@ def _align(args, tools, paired, useFIFO, unmap_fq1, unmap_fq2,
  
     # report aligned reads
     if align_exact:
-        ar = float(align_exact)*2
+        ar = prealignment_aligned_reads(align_exact, paired)
     else:
         ar = 0
     pm.report_result("Aligned_reads_" + assembly_identifier, ar)
@@ -1244,10 +1298,12 @@ def main():
             cmd += " -t " + str(pm.cores)
             cmd += " -o " + bamQC
             # The duplicate counts preseq needs, from the same pass over the
-            # BAM, when this gtars can write them.
+            # BAM, when this gtars can write them. They do not fit paired-end
+            # data; see preseq_input.
             bamqc_help = subprocess.run("gtars uniwig bamqc --help", shell=True,
                                         capture_output=True, text=True)
-            if "--histogram" in (bamqc_help.stdout + bamqc_help.stderr):
+            if (not args.paired_end and
+                    "--histogram" in (bamqc_help.stdout + bamqc_help.stderr)):
                 cmd += " --histogram " + dup_histogram
         else:
             pm.fail_pipeline(RuntimeError(
@@ -1578,21 +1634,19 @@ def main():
 
         pm.timestamp("### Calculate library complexity")
 
-        # preseq reads the histogram in seconds; without one it counts the BAM
-        # itself, in minutes, with the same result.
-        if os.path.isfile(dup_histogram) and os.path.getsize(dup_histogram):
-            preseq_input = " -H " + dup_histogram
-        else:
-            preseq_input = " -B " + mapping_genome_bam
-        cmd2 = (tools.preseq + " lc_extrap -v -o " + preseq_yield +
-                preseq_input)
+        cmd2 = (tools.preseq + " lc_extrap -v -o " + preseq_yield + " " +
+                preseq_input(args.paired_end, mapping_genome_bam,
+                             dup_histogram))
         pm.run(cmd2, preseq_yield, nofail=True)
 
         if os.path.exists(preseq_yield):
+            # These two counts place the observed point on the complexity
+            # plot, so they are counted the way preseq counted the curve.
+            count_filter = preseq_count_filter(args.paired_end)
             cmd3 = ("echo '" + preseq_yield +
-                    " '$(" + tools.samtools + " view -c -F 4 " + 
+                    " '$(" + tools.samtools + " view " + count_filter + " " +
                     mapping_genome_bam + ")" + "' '" +
-                    "$(" + tools.samtools + " view -c -F 4 " +
+                    "$(" + tools.samtools + " view " + count_filter + " " +
                     rmdup_bam + ") > " + preseq_counts)
 
             pm.run(cmd3, preseq_counts)
