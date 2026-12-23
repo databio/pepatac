@@ -3,7 +3,7 @@
 Here are a few of the highlights that make `PEPATAC` valuable.
 
 - **Scalability.** Run the pipeline easily on a project with a single sample or a thousand. This pipeline is compatible with [`looper`](https://github.com/pepkit/looper), so it can run locally, in a cloud container engine, or with any cluster resource manager (e.g. SLURM, SGE, or LFS).
-- **Restartability.** The pipeline is built using [pypiper](https://github.com/databio/pypiper), so it automatically picks up where it left off in case of preemption or crash.
+- **Restartability.** The pipeline is built using [pypiper](https://github.com/databio/pypiper), so after a preemption or crash you can resume it with `--resume` and it reuses the work that finished. Rerunning without a flag stops rather than overwriting an earlier run; `--force` starts over.
 - **Copious logging.** The pipeline produces a detailed log file recording all output from every command run, and also records the time and memory use of every process, the version of the pipeline and other software, and other useful run information.
 - **Flexibility.** The pipeline provides options for multiple peak callers, multiple adapter trimmers, and fully configurable parameterization for many underlying tools.
 - **Standardized user interface.** The pipeline reads sample metadata formatted in [standard PEP format](http://pepkit.github.io/), so you can use the same sample annotation sheets for your downstream R or python analysis using tools from [pepkit](http://pepkit.github.io/).

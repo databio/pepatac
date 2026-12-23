@@ -2110,6 +2110,17 @@ def main():
             print("Could not find the feat_annotation asset {}.`"
                   .format(str(os.path.dirname(res.feat_annotation))))
 
+    elif not res.feat_annotation:
+        print("Skipping read and peak annotation...")
+        print("This requires a {} annotation file, and none was given. "
+              "Set one with --anno-name or the feat_annotation asset."
+              .format(args.genome_assembly))
+    elif not os.path.exists(res.feat_annotation):
+        print("Skipping read and peak annotation...")
+        print("This requires a {} annotation file. The feat_annotation asset "
+              "{} does not exist.".format(args.genome_assembly,
+                                          res.feat_annotation))
+
 
     ############################################################################
     #                               Peak calling                               #
