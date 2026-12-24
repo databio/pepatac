@@ -17,6 +17,7 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 - `pipelines/pepatac.py`: when the deduplicator log yields no count (no output, or only whitespace), fall back to the aligned-read count instead of crashing. The old check used `and` where it needed `or`.
+- `-R` on a run that finished with `--lite` failed, because `--lite` had deleted the BAMs that the resumed run tried to rebuild and count. pypiper 0.16 now counts those steps as done, and the nucleosome fractions are counted only once.
 
 ### Removed
 - `pipelines/pepatac.py`: the unused `refgenconf` import, and the workaround that rewrote a `--genome-index` or `--prealignment-index` path ending in `.` into a full index prefix. refgenie 1.0 hands over the full prefix, so pass that.

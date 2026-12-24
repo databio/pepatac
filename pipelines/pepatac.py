@@ -1541,29 +1541,20 @@ def main():
     pm.run(cmd4, tri_bam)
     pm.run(cmd5, poly_bam)
     
-    cmd1 = tools.samtools + " view -c " + NFR_bam
-    cmd2 = tools.samtools + " view -c " + mono_bam
-    cmd3 = tools.samtools + " view -c " + di_bam
-    cmd4 = tools.samtools + " view -c " + tri_bam
-    cmd5 = tools.samtools + " view -c " + poly_bam
-    nfr = pm.checkprint(cmd1)
-    mono = pm.checkprint(cmd2)
-    di = pm.checkprint(cmd3)
-    tri = pm.checkprint(cmd4)
-    poly = pm.checkprint(cmd5)
-    
-    dar = float(pm.get_stat("Dedup_aligned_reads"))
-    NFR_frac = round(float(nfr) / float(dar), 4)
-    mono_frac = round(float(mono) / float(dar), 4)
-    di_frac = round(float(di) / float(dar), 4)
-    tri_frac = round(float(tri) / float(dar), 4)
-    poly_frac = round(float(poly) / float(dar), 4)
-    
-    pm.report_result("NFR_frac", NFR_frac)
-    pm.report_result("mono_frac", mono_frac)
-    pm.report_result("di_frac", di_frac)
-    pm.report_result("tri_frac", tri_frac)
-    pm.report_result("poly_frac", poly_frac)
+    # A resumed --lite run has deleted these BAMs, so count them only once.
+    if pm.get_stat("poly_frac") is None or args.force:
+        nfr = pm.checkprint(tools.samtools + " view -c " + NFR_bam)
+        mono = pm.checkprint(tools.samtools + " view -c " + mono_bam)
+        di = pm.checkprint(tools.samtools + " view -c " + di_bam)
+        tri = pm.checkprint(tools.samtools + " view -c " + tri_bam)
+        poly = pm.checkprint(tools.samtools + " view -c " + poly_bam)
+
+        dar = float(pm.get_stat("Dedup_aligned_reads"))
+        pm.report_result("NFR_frac", round(float(nfr) / dar, 4))
+        pm.report_result("mono_frac", round(float(mono) / dar, 4))
+        pm.report_result("di_frac", round(float(di) / dar, 4))
+        pm.report_result("tri_frac", round(float(tri) / dar, 4))
+        pm.report_result("poly_frac", round(float(poly) / dar, 4))
 
     ############################################################################
     #       Determine maximum read length and add seqOutBias resource          #
