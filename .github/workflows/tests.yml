@@ -1,0 +1,34 @@
+name: Tests
+
+on:
+  push:
+    branches: [master, dev]
+  pull_request:
+    branches: [master, dev]
+
+jobs:
+  pytest:
+    name: pytest (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.14"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up uv with Python ${{ matrix.python-version }}
+        uses: astral-sh/setup-uv@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+          activate-environment: true
+
+      - name: Install dependencies
+        run: uv pip install -r requirements.txt -r requirements-test.txt
+
+      # The integration tests need the bulker crate and genome assets, so they
+      # skip themselves here. Run them locally before a release with
+      # `bash tests/scripts/test-integration.sh`.
+      - name: Run tests
+        run: pytest
