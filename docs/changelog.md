@@ -11,9 +11,13 @@ All notable changes to this project will be documented in this file.
 - `sample_pipeline_interface.yaml`: genome and prealignment indexes use the refgenie 1.0 seek keys `bowtie2_index.bowtie2_index` and `bwa_index.bwa_index`, which point straight at the index prefix, in place of `bowtie2_index.dir` and `bwa_index.dir`.
 - `pipelines/pepatac.yaml`: `genome_config` reads `${REFGENIE_DB_CONFIG_PATH}` instead of `${REFGENIE}`.
 - Docs: install, tutorial and asset pages use refgenie 1.0 commands (`REFGENIE_HOME_PATH`, `refgenie init`, `refgenie pull`), with a migration table from refgenie 0.12 in `docs/assets.md`. They also explain how to supply the TSS, blacklist and feature annotation files, which the public refgenie 1.0 server does not serve yet.
+- Requires pypiper 0.16 (`piper>=0.16.0`). The pipeline config (`pepatac.yaml`) is now declared with pypiper's strict config: a key in the config file that the pipeline does not know is an error, so a misspelled key is caught at startup.
+- `Mapped_reads` and `Aligned_reads` are reported as numbers, not text, and the output schema says so.
+- Uses pypiper 0.16's restart flags. Under `looper rerun`, the sample pipeline interface passes `--resume`, so a failed run continues without editing the interface. `--recover` is now `--resume` (`-R` still works), `-N`/`--new-start` is now `--force`, and `--force-follow` is now `--always-follow`. A sample run in a folder that already holds results stops unless you give `--resume` or `--force`. The project pipeline (`looper runp`) rebuilds the summary every time it runs, so new samples are always included. `--resume` is ignored there.
 
 ### Fixed
 - `pipelines/pepatac.py`: when the deduplicator log yields no count (no output, or only whitespace), fall back to the aligned-read count instead of crashing. The old check used `and` where it needed `or`.
+- `-R` on a run that finished with `--lite` failed, because `--lite` had deleted the BAMs that the resumed run tried to rebuild and count. pypiper 0.16 now counts those steps as done, and the nucleosome fractions are counted only once.
 
 ### Removed
 - `pipelines/pepatac.py`: the unused `refgenconf` import, and the workaround that rewrote a `--genome-index` or `--prealignment-index` path ending in `.` into a full index prefix. refgenie 1.0 hands over the full prefix, so pass that.

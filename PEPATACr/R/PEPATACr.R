@@ -1892,7 +1892,12 @@ plotAlignedRaw <- function(prj, summary_dir, stats) {
     )
 
     if (is.null(align_raw)) {
-        quit()
+        # A library function must not end the R process: quit() here stopped
+        # the summarizer part way through, with exit status 0, so the caller
+        # saw success while the consensus peaks and counts table were left
+        # stale. Skip this plot and let the rest of the summary be built.
+        message("Skipping the raw alignment plot.")
+        return(invisible(NULL))
     }
 
     # Split counts based on genome name
@@ -2291,7 +2296,10 @@ plotTSSscores <- function(prj, summary_dir, stats, cutoff=6) {
     )
 
     if (is.null(TSS_score)) {
-        quit()
+        # As above: return rather than ending the process, so a project with
+        # no TSS scores still gets its consensus peaks and counts table.
+        message("Skipping the TSS score plot.")
+        return(invisible(NULL))
     }
 
     max_TSS      <- max(stats$TSS_score, na.rm=TRUE)

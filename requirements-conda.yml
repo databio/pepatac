@@ -56,7 +56,7 @@ dependencies:
       - numpy>=1.21
       - pandas>=1.4
       - pararead>=0.7.0
-      - piper>=0.15.2,<0.16
+      - piper>=0.16.0
       - psutil>=5.8
       - pysam>=0.16
       - python-Levenshtein>=0.12

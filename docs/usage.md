@@ -6,12 +6,13 @@
 
 `python pipelines/pepatac.py --help`
 ```{console}
-usage: pepatac.py [-h] [-R] [-N] [-D] [-F] [-T] [--silent] [--verbosity V]
-                  [--logdev] [-C CONFIG_FILE] [-O PARENT_OUTPUT_FOLDER]
-                  [-M MEMORY_LIMIT] [-P NUMBER_OF_CORES]
-                  [--pipeline-name PIPELINE_NAME] [-S SAMPLE_NAME] -I
-                  INPUT_FILES [INPUT_FILES ...] [-I2 [INPUT_FILES2 ...]] -G
-                  GENOME_ASSEMBLY [-Q SINGLE_OR_PAIRED]
+usage: pepatac.py [-h] [-R] [--force] [-D] [--always-follow] [-T] [--silent]
+                  [--verbosity V] [--logdev] [-C CONFIG_FILE]
+                  [-O PARENT_OUTPUT_FOLDER] [-M MEMORY_LIMIT]
+                  [-P NUMBER_OF_CORES] [--pipeline-name PIPELINE_NAME]
+                  [-S SAMPLE_NAME] -I INPUT_FILES [INPUT_FILES ...]
+                  [-I2 [INPUT_FILES2 ...]] -G GENOME_ASSEMBLY
+                  [-Q SINGLE_OR_PAIRED]
                   [--pipestat-namespace PIPESTAT_NAMESPACE]
                   [--pipestat-record-id PIPESTAT_RECORD_ID]
                   [--pipestat-schema PIPESTAT_SCHEMA]
@@ -38,10 +39,11 @@ PEPATAC version 0.15.0
 
 options:
   -h, --help            show this help message and exit
-  -R, --recover         Overwrite locks to recover from previous failed run
-  -N, --new-start       Overwrite all results to start a fresh run
+  -R, --resume          Continue a previous run: reuse finished results and
+                        clear old locks
+  --force               Start over and overwrite existing results
   -D, --dirty           Don't auto-delete intermediate files
-  -F, --force-follow    Always run 'follow' commands
+  --always-follow       Always run 'follow' commands
   -T, --testmode        Only print commands, don't run
   --silent              Silence logging. Overrides verbosity.
   --verbosity V         Set logging level (1-5 or logging module level name)

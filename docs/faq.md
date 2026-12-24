@@ -19,23 +19,20 @@ When deciding whether or not to merge technical replicates, you should first fol
 
 ## What if I need to restart a run?
 
-There are two steps for restarting runs. When executing `looper run`, you can pass the `--ignore-flags` argument, e.g.
-`looper run --looper-config /path_to_your/.looper_config.yaml --ignore-flags`
-This will ignore any flags associated with the samples. Further reading: [Sample Flags](https://looper.databio.org/en/latest/faq/#why-isnt-a-sample-being-processed-by-a-pipeline-not-submitting-flag-found-_statusflag)
+If a run failed or timed out, use `looper rerun`:
 
-If a run failed or timedout, there will be a lock on intermediate files. The pipeline interface can be modified to add the `-R` argument such that the pipeline manager (pypiper) will run in recover mode which will allow the pipeline to restart and proceed. Further reading: [Pypiper CLI: built in arguments](https://pypiper.databio.org/en/latest/cli/)
-
-Modify PEPATAC's sample pipeline interface, adding the `-R` argument to the command template, e.g:
-
-```yaml
-command_template: >
-  {pipeline.path}
-  -R
-  --output-parent { looper.results_subdir }
-  --cores { compute.cores }
-  --mem { compute.mem }
-  --sample-name { sample.sample_name }
-  --input { sample.read1 }
+```console
+looper rerun --looper-config /path_to_your/.looper_config.yaml
 ```
+
+Looper submits the samples that have a failed or waiting status again. Under `looper rerun`, PEPATAC's pipeline interface adds `--resume` to the pipeline command. With `--resume`, the pipeline manager (pypiper) clears the locks that the failed run left on intermediate files, reuses the results that are already finished, and continues from where it stopped. You do not need to edit the pipeline interface. This needs a looper version that sets the `looper.rerun` template variable. With an older looper, add the flag yourself: `looper rerun --command-extra=--resume`.
+
+To submit samples whatever their status, pass `--ignore-flags` to `looper run`. Further reading: [Sample Flags](https://looper.databio.org/en/latest/faq/#why-isnt-a-sample-being-processed-by-a-pipeline-not-submitting-flag-found-_statusflag). The pipeline then finds the results of the earlier run and stops with a message that asks you to choose. Add your choice with `--command-extra`: `--resume` to continue and keep the finished results, or `--force` to start over and overwrite them. For example:
+
+```console
+looper run --looper-config /path_to_your/.looper_config.yaml --ignore-flags --command-extra=--force
+```
+
+Further reading: [Pypiper CLI: built in arguments](https://pypiper.databio.org/en/latest/cli/)
 
 
