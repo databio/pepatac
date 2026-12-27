@@ -744,10 +744,9 @@ def main():
         res.fasta = os.path.abspath(args.fasta)
 
     # Add optional files to resources
-    if args.sob and not args.search_file:
-        err_msg = (f"You specified --sob but did not include the path to"
-                   f"the tallymer index search file. Specify this with"
-                   f"--search-file <path to search file>")
+    if args.sob and not (args.search_file and args.fasta):
+        err_msg = ("--sob needs both --search-file (the tallymer index "
+                   "search file) and --fasta (the genome sequence).")
         pm.fail_pipeline(RuntimeError(err_msg))
     if (args.search_file and os.path.isfile(args.search_file) and
             os.stat(args.search_file).st_size > 0):

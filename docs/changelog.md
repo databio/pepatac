@@ -16,6 +16,7 @@ All notable changes to this project will be documented in this file.
 - Uses pypiper 0.16's restart flags. Under `looper rerun`, the sample pipeline interface passes `--resume`, so a failed run continues without editing the interface. `--recover` is now `--resume` (`-R` still works), `-N`/`--new-start` is now `--force`, and `--force-follow` is now `--always-follow`. A sample run in a folder that already holds results stops unless you give `--resume` or `--force`. The project pipeline (`looper runp`) rebuilds the summary every time it runs, so new samples are always included. `--resume` is ignored there.
 
 ### Fixed
+- `--sob` without `--fasta` now stops at startup with a clear message, instead of failing after alignment.
 - `pipelines/pepatac.py`: when the deduplicator log yields no count (no output, or only whitespace), fall back to the aligned-read count instead of crashing. The old check used `and` where it needed `or`.
 - `-R` on a run that finished with `--lite` failed, because `--lite` had deleted the BAMs that the resumed run tried to rebuild and count. pypiper 0.16 now counts those steps as done, and the nucleosome fractions are counted only once.
 
