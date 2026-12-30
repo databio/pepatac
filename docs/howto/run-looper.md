@@ -5,9 +5,9 @@ This guide walks you through extending `PEPATAC` to run on multiple samples usin
 
 ## 1: Install `looper`
 
-[Looper](http://looper.readthedocs.io/) is a pipeline submission engine that makes it easy to deploy any pipeline across samples. It will let you run the jobs locally, in containers, using any cluster resource manager, or in containers on a cluster.
+[Looper](https://pep.databio.org/looper/) is a pipeline submission engine that makes it easy to deploy any pipeline across samples. It will let you run the jobs locally, in containers, using any cluster resource manager, or in containers on a cluster.
 
-By default, `looper` was included in the pipeline requirements and will be installed if you followed [the installation guide](../install.md). If you need additional direction, [read the `looper` docs](http://looper.databio.org/en/latest/hello-world/) for assistance.
+By default, `looper` was included in the pipeline requirements and will be installed if you followed [the installation guide](../install.md). If you need additional direction, [read the `looper` docs](https://pep.databio.org/looper/install/) for assistance.
 
 ## 2: Run an example through `looper`
 
@@ -28,7 +28,7 @@ If that worked, let's actually run the example by taking out the `-d` flag:
 looper run examples/test_project/test_config.yaml
 ```
 
-There are lots of other cool things you can do with looper, like dry runs, summarize results, check on pipeline run status, clean intermediate files to save disk space, lump multiple samples into one job, and more. For details, consult the [looper docs](http://looper.databio.org/).
+There are lots of other cool things you can do with looper, like dry runs, summarize results, check on pipeline run status, clean intermediate files to save disk space, lump multiple samples into one job, and more. For details, consult the [looper docs](https://pep.databio.org/looper/).
 
 
 ## 3: Configure your project files

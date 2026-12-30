@@ -5,7 +5,7 @@ This guide walks you through downloading data from SRA that can go directly into
 
 ## 1: Install `geofetch`
 
-To download data from the Sequence Read Archive (SRA), we'll use some convenient companion software called [`geofetch`](https://geofetch.databio.org), which can be installed from PyPI:
+To download data from the Sequence Read Archive (SRA), we'll use some convenient companion software called [`geofetch`](https://pep.databio.org/geofetch/), which can be installed from PyPI:
 
 ```console
 pip install --user --upgrade geofetch
@@ -62,11 +62,11 @@ geofetch -i GSE### -m /path/to/metadata/folder -n PROJECT_NAME
 
 ### 3.2: Convert `.sra` files to `.bam`
 
-Next we're going to convert those downloaded `.sra` files using `looper`. If you haven't installed `looper`, do that now before moving forward ([see `looper` docs](https://looper.readthedocs.io/en/latest/)).
+Next we're going to convert those downloaded `.sra` files using `looper`. If you haven't installed `looper`, do that now before moving forward ([see `looper` docs](https://pep.databio.org/looper/)).
 
-`Looper` requires a few variables and configuration files to work for a specific user. One of those is an environment variable called `DIVCFG` that points to the `looper` environment configuration file. For more detailed information regarding this file, check out the [`looper` docs](http://looper.databio.org/en/latest/faq/#how-can-i-run-my-jobs-on-a-cluster).
+`Looper` requires a few variables and configuration files to work for a specific user. One of those is an environment variable called `DIVCFG` that points to the `looper` environment configuration file. For more detailed information regarding this file, check out the [`looper` docs](https://pep.databio.org/looper/faq/#how-can-i-run-my-jobs-on-a-cluster).
 
-Create a `compute_config.yaml` file and edit this file for your own setup (see [`looper` docs for more information](https://looper.readthedocs.io/en/latest/index.html)).
+Create a `compute_config.yaml` file and edit this file for your own setup (see [`looper` docs for more information](https://pep.databio.org/looper/)).
 
 Paste the following into `compute_config.yaml` and save your changes:
 ```

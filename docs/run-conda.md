@@ -146,7 +146,7 @@ If that looked good, let's actually run the example by taking out the `-d` flag:
 looper run examples/test_project/test_config.yaml
 ```
 
-There are lots of other cool things you can do with `looper`, like dry runs, report results, check on pipeline run status, clean intermediate files to save disk space, lump multiple samples into one job, and more. For details, consult the [looper docs](http://looper.databio.org/).
+There are lots of other cool things you can do with `looper`, like dry runs, report results, check on pipeline run status, clean intermediate files to save disk space, lump multiple samples into one job, and more. For details, consult the [looper docs](https://pep.databio.org/looper/).
 
 ## 8: Use `looper` to run the project level pipeline
 

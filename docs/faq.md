@@ -21,9 +21,9 @@ When deciding whether or not to merge technical replicates, you should first fol
 
 There are two steps for restarting runs. When executing `looper run`, you can pass the `--ignore-flags` argument, e.g.
 `looper run --looper-config /path_to_your/.looper_config.yaml --ignore-flags`
-This will ignore any flags associated with the samples. Further reading: [Sample Flags](https://looper.databio.org/en/latest/faq/#why-isnt-a-sample-being-processed-by-a-pipeline-not-submitting-flag-found-_statusflag)
+This will ignore any flags associated with the samples. Further reading: [Sample Flags](https://pep.databio.org/looper/faq/#why-isnt-a-sample-being-processed-by-a-pipeline-not-submitting-flag-found-_statusflag)
 
-If a run failed or timedout, there will be a lock on intermediate files. The pipeline interface can be modified to add the `-R` argument such that the pipeline manager (pypiper) will run in recover mode which will allow the pipeline to restart and proceed. Further reading: [Pypiper CLI: built in arguments](https://pypiper.databio.org/en/latest/cli/)
+If a run failed or timedout, there will be a lock on intermediate files. The pipeline interface can be modified to add the `-R` argument such that the pipeline manager (pypiper) will run in recover mode which will allow the pipeline to restart and proceed. Further reading: [Pypiper CLI: built in arguments](https://pep.databio.org/pypiper/cli/)
 
 Modify PEPATAC's sample pipeline interface, adding the `-R` argument to the command template, e.g:
 

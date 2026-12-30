@@ -81,7 +81,7 @@ mv tutorial2_r2.fastq.gz pepatac/examples/data/
 
 ## 4: Configure project files
 
-We're going to use `looper` to analyze our data.  For that, we need to pass looper a configuration file.  This project config file describes your project. See [`looper` docs](https://looper.readthedocs.io/en/latest/) for details. A [configuration file has been provided for you in the pipeline repository itself, named `tutorial_refgenie.yaml`](https://github.com/databio/pepatac/blob/master/examples/tutorial/tutorial_refgenie.yaml).  This configuration file also points to our sample.  In this case, we've provided a sample for you with the pipeline.  You don't have to do anything else at this point and may [skip right to running the sample if you'd like](tutorial.md#3-using-looper-to-run-the-pipeline).  Otherwise, we'll briefly touch on what those configuration files look like.
+We're going to use `looper` to analyze our data.  For that, we need to pass looper a configuration file.  This project config file describes your project. See [`looper` docs](https://pep.databio.org/looper/) for details. A [configuration file has been provided for you in the pipeline repository itself, named `tutorial_refgenie.yaml`](https://github.com/databio/pepatac/blob/master/examples/tutorial/tutorial_refgenie.yaml).  This configuration file also points to our sample.  In this case, we've provided a sample for you with the pipeline.  You don't have to do anything else at this point and may [skip right to running the sample if you'd like](tutorial.md#3-using-looper-to-run-the-pipeline).  Otherwise, we'll briefly touch on what those configuration files look like.
 You can open the configuration file in your favorite text editor if you'd like to look closer.  For the purposes of the tutorial you may safely move past this step should you choose.
 ```console
 cd pepatac/examples/tutorial
@@ -130,14 +130,14 @@ tutorial2,ATAC,human,R1,R2,paired
 That's it! Let's analyze that sample!
 
 ## 5: Using `looper` to run the sample processing pipeline
-Looper requires a few variables and configuration files to work for the specific user. Let's get those set up now. `Looper` uses [`divvy`](http://code.databio.org/divvy) to manage computing resource configuration so that projects and pipelines can easily travel among environments. For more detailed information, [check out the `looper` docs](https://looper.readthedocs.io/en/latest/cluster-computing/). Let's set it up.
+Looper requires a few variables and configuration files to work for the specific user. Let's get those set up now. `Looper` uses [`divvy`](http://code.databio.org/divvy) to manage computing resource configuration so that projects and pipelines can easily travel among environments. For more detailed information, [check out the `looper` docs](https://pep.databio.org/looper/user-tutorial/compute-settings/). Let's set it up.
 
 We should still be in the `tools/` subdirectory (unless you went and viewed/edited the tutorial.yaml, in which case you are in tools/pepatac/examples/tutorial/), but let's move up to the primary `pepatac_tutorial/` directory.
 ```console
 cd $TUTORIAL
 touch compute_config.yaml
 ```
-Open that file in your favorite text editor.  We'll add in the following example for running locally.  You'll need to edit this file further for your own setup and you can [learn more about that in the `looper` docs](https://looper.readthedocs.io/en/latest/index.html).
+Open that file in your favorite text editor.  We'll add in the following example for running locally.  You'll need to edit this file further for your own setup and you can [learn more about that in the `looper` docs](https://pep.databio.org/looper/).
 ```console
 nano compute_config.yaml
 ```
@@ -199,7 +199,7 @@ looper runp -c examples/tutorial/.looper_tutorial_refgenie.yaml
 This should take about a minute on the tutorial samples and will generate a `summary/` directory containing project level output in the parent project directory.  You can [browse the tutorial data](browse_output.md) to see the example output.
 
 ## 7: Generate an `HTML` report using `looper`
-Note: beginning with Looper 1.5.0, pipestat configuration is required to use `looper report`, please see here [Configuring Looper to use pipestat](https://looper.databio.org/en/dev/pipestat/)
+Note: beginning with Looper 1.5.0, pipestat configuration is required to use `looper report`, please see here [Configuring Looper to use pipestat](https://pep.databio.org/looper/user-tutorial/user-pipestat/)
 
 Let's take full advantage of `looper` and generate a pipeline `HTML` report that makes all our results easy to view and browse.  If you'd like to skip right to the results and see what it looks like, [check out the tutorial results](files/examples/tutorial/PEPATAC_tutorial_summary.html).  Otherwise, let's generate a report ourselves.
 
@@ -271,7 +271,7 @@ We [recommend `refgenie` to manage all required and optional genome assets](run-
 
 ## 4: Configure project files
 
-We're going to use `looper` to analyze our data.  For that, we need to pass looper a configuration file.  This project config file describes your project. See [`looper` docs](https://looper.readthedocs.io/en/latest/) for details. A [configuration file has been provided for you in the pipeline repository itself, conveniently named `tutorial.yaml`](https://github.com/databio/pepatac/blob/master/examples/tutorial/tutorial.yaml).  This configuration file also points to our sample.  In this case, we've provided a sample for you with the pipeline.  You don't have to do anything else at this point and may [skip right to running the sample if you'd like](tutorial.md#3-using-looper-to-run-the-pipeline).  Otherwise, we'll briefly touch on what those configuration files look like.
+We're going to use `looper` to analyze our data.  For that, we need to pass looper a configuration file.  This project config file describes your project. See [`looper` docs](https://pep.databio.org/looper/) for details. A [configuration file has been provided for you in the pipeline repository itself, conveniently named `tutorial.yaml`](https://github.com/databio/pepatac/blob/master/examples/tutorial/tutorial.yaml).  This configuration file also points to our sample.  In this case, we've provided a sample for you with the pipeline.  You don't have to do anything else at this point and may [skip right to running the sample if you'd like](tutorial.md#3-using-looper-to-run-the-pipeline).  Otherwise, we'll briefly touch on what those configuration files look like.
 You can open the configuration file in your favorite text editor if you'd like to look closer.  For the purposes of the tutorial you may safely move past this step should you choose.
 ```console
 nano tutorial.yaml
@@ -322,14 +322,14 @@ That's it! Let's analyze that sample!
 
 
 ## 5: Using `looper` to run the sample processing pipeline
-Looper requires a few variables and configuration files to work for the specific user. Let's get those set up now. `Looper` uses [`divvy`](http://code.databio.org/divvy) to manage computing resource configuration so that projects and pipelines can easily travel among environments. For more detailed information, [check out the `looper` docs](https://looper.readthedocs.io/en/latest/cluster-computing/). Let's set it up.
+Looper requires a few variables and configuration files to work for the specific user. Let's get those set up now. `Looper` uses [`divvy`](http://code.databio.org/divvy) to manage computing resource configuration so that projects and pipelines can easily travel among environments. For more detailed information, [check out the `looper` docs](https://pep.databio.org/looper/user-tutorial/compute-settings/). Let's set it up.
 
 We should still be in the `tools/` subdirectory, but let's move up one level.
 ```console
 cd ../
 touch compute_config.yaml
 ```
-Open that file in your favorite text editor.  We'll add in the following example for running locally.  You'll need to edit this file further for your own setup and you can [learn more about that in the `looper` docs](https://looper.readthedocs.io/en/latest/index.html).
+Open that file in your favorite text editor.  We'll add in the following example for running locally.  You'll need to edit this file further for your own setup and you can [learn more about that in the `looper` docs](https://pep.databio.org/looper/).
 ```console
 nano compute_config.yaml
 ```

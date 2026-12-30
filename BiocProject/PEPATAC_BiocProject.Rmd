@@ -19,7 +19,7 @@ knitr::opts_chunk$set(
 
 # Introduction
 
-Before you start see the [Getting started with `BiocProject` vignette](http://code.databio.org/BiocProject/articles/vignette1getStarted.html) for the basic `BiocProject` information and installation instructions and [`PEPATAC` website](http://pepatac.databio.org) for information regarding this ATAC-seq pipeline.
+Before you start see the [Getting started with `BiocProject` vignette](http://code.databio.org/BiocProject/articles/vignette1getStarted.html) for the basic `BiocProject` information and installation instructions and [`PEPATAC` website](https://docs.databio.org/pepatac/) for information regarding this ATAC-seq pipeline.
 
 `BiocProject` provides a slick way of reading in the outputs of the pipeline listed in the `outputs` section of its [pipeline interface](http://code.databio.org/looper/pipeline-interface/). 
 

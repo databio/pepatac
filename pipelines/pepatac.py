@@ -925,7 +925,7 @@ def main():
     if res.prealignment_index is None or len(res.prealignment_index) == 0:
         print("You may use `--prealignment-index` to align to references "
               "before the genome alignment step. "
-              "See http://pepatac.databio.org/en/latest/ for documentation.")
+              "See https://docs.databio.org/pepatac/ for documentation.")
     else:
         # Loop through any prealignment references and map to them sequentially
         for prealignment in res.prealignment_index:

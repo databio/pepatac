@@ -3,7 +3,7 @@ theme:
 
 site_name: PEPATAC
 site_author: Jason Smith
-site_url: http://pepatac.databio.org/en/latest/
+site_url: https://docs.databio.org/pepatac/
 site_logo: img/pepatac_logo_white.svg
 repo_url: https://github.com/databio/pepatac/
 google_analytics: ['UA-127092878-1', 'pepatac.databio.org']

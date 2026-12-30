@@ -4,7 +4,7 @@ Testing ATAC-seq pipeline on gold standard public ATAC-seq data.
 
 ## Grab the data
 
-To download data from the Sequence Read Archive (SRA), we'll use some convenient companion software called [`geofetch`](https://geofetch.databio.org), which can be installed from PyPI:
+To download data from the Sequence Read Archive (SRA), we'll use some convenient companion software called [`geofetch`](https://pep.databio.org/geofetch/), which can be installed from PyPI:
 
 ```console
 pip install --user --upgrade geofetch
@@ -31,7 +31,7 @@ looper run ${CODE}/pepatac/examples/gold_atac/metadata/.looper_gold.yaml
 
 ### Run with alternative settings
 
-The configuration file contains numerous [amendments](http://peppy.databio.org/en/latest/feature5_amend/) to illustrate how you could run the pipeline using a different peak caller, deduplication tool, or alignment tool to name a few.
+The configuration file contains numerous [amendments](https://pep.databio.org/peppy/code/feature5_amend/) to illustrate how you could run the pipeline using a different peak caller, deduplication tool, or alignment tool to name a few.
 
 For example, say you want to align the gold samples using `bwa` instead of `bowtie2`. First, you will of course need to have `bwa` installed or available with bulker, and second, you'll need to have [`refgenie` assets for `bwa`](http://refgenie.databio.org/en/latest/available_assets/#bwa_index).
 

@@ -46,7 +46,7 @@ divvy init $DIVCFG
 Next, you edit that config file to add in any compute packages you need. `PEPATAC` will then give you access to any of your custom packages with `looper --package <compute_package>`. For complete instructions on how to create a custom compute package, read [how to configure divvy](https://divvy.databio.org/en/latest/configuration/). 
 
 Default computing resource requests for `PEPATAC` are defined in the [resources-sample.tsv](https://github.com/databio/pepatac/blob/master/resources-sample.tsv) and [resources-project.tsv](https://github.com/databio/pepatac/blob/master/resources-project.tsv) for sample and project-level pipeline calls, respectively. `Looper` checks these files based on the `size_dependent_variables` section in the `sample` and `project` `pipeline_interface.yaml` files.  For default pipeline settings, these resources should be more than sufficient, but for different pipeline settings you may desire to request different resources.  This could be accomplished two ways:  
-1. You can [override universal compute settings when you call `looper` by specifying the resources using the `--compute` variable](https://looper.readthedocs.io/en/latest/variable-namespaces/#5-compute):
+1. You can [override universal compute settings when you call `looper` by specifying the resources using the `--compute` variable](https://pep.databio.org/looper/user-tutorial/compute-settings/#parameterizing-job-templates-through-the-command-line):
 ```console
 looper run <project_config.yaml> --compute mem=24000 time=00-12:00:00 --cpus-per-task=36 --ntasks=1
 ```
