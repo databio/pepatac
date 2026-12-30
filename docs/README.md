@@ -12,8 +12,8 @@
 
 `PEPATAC` includes convenient quality control plots, summary statistics, and a variety of generally useful data formats to set the groundwork for subsequent project-specific data analysis. We have produced an [interactive display of the output folder structure](browse_output/), which includes:
 
-- **HTML report**: an easily-navigable HTML report with pretty plots: [HTML summary report demo](files/examples/tutorial/PEPATAC_summary.html).
-- **Stats**: an easily parsable stats file: [Summary statistics demo file](files/examples/tutorial/PEPATAC_stats_summary.tsv).
+- **HTML report**: an easily-navigable HTML report with pretty plots: [HTML summary report demo](files/examples/tutorial/PEPATAC_tutorial_summary.html).
+- **Stats**: an easily parsable stats file: [Summary statistics demo file](files/examples/tutorial/PEPATAC_tutorial_stats_summary.tsv).
 - **Signal tracks**: bigWig signal tracks with options to produce: smoothed signal and exact (nucleotide-resolution); or nucleotide-resolution signal corrected for enzymatic sequence bias.
 - **QC plots**: fragment distributions, TSS enrichment scores, library complexities, FRiP, and more.
 - **Processed data**: project-level consensus peaks and peak count tables.

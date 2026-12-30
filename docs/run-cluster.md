@@ -21,7 +21,7 @@ This will produce a job script:
 cat pepatac_test/submission/PEPATAC_test1.sub
 ```
 
-If all looks well, run looper without `-d` to actually submit the jobs. Read more to [learn how to run `PEPATAC` in containers](run-container.md). 
+If all looks well, run looper without `-d` to actually submit the jobs. Read more to [learn how to run `PEPATAC` in containers](run-bulker.md). 
 
 Using `refgenie` managed assets (from the `pepatac/` repository):
 ```console

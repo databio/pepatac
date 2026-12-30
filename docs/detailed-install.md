@@ -225,7 +225,7 @@ Don't forget to add this to your `PATH` too!
 export PATH="$PATH:/path/to/pepatac_tutorial/tools/pigz-2.8/"
 ```
 
-That's it! Everything we need to run `PEPATAC` to its full potential should be installed.  If you are interested and have experience using containers, you can check out the [alternate installation methods](run-container.md).
+That's it! Everything we need to run `PEPATAC` to its full potential should be installed.  If you are interested and have experience using containers, you can check out the [alternate installation methods](install.md).
 
 ## 3. Create environment variables
 

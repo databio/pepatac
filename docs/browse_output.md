@@ -168,7 +168,7 @@ This is an interactive display of exactly what results you'll get as output from
     * [:fa-file-image-o: PEPATAC_tutorial_alignmentRaw.png](files/examples/tutorial/summary/PEPATAC_tutorial_alignmentRaw.png)
     * [:fa-file-pdf-o: PEPATAC_tutorial_libComplexity.pdf](files/examples/tutorial/summary/PEPATAC_tutorial_libComplexity.pdf)
     * [:fa-file-image-o: PEPATAC_tutorial_libComplexity.png](files/examples/tutorial/summary/PEPATAC_tutorial_libComplexity.png)
-    * [:fa-file-image-o: PEPATAC_tutorial_hg38_peaks_coverage.png](files/examples/tutorial/summary/PEPATAC_tutorial_hg38_peaks_coverage.png)
+    * [:fa-file-image-o: PEPATAC_tutorial_hg38_peaks_coverage.png](files/examples/tutorial/summary/PEPATAC_tutorial_peaks_coverage.png)
     * [:fa-file-text-o: PEPATAC_tutorial_hg38_peaks_coverage.tsv](files/examples/tutorial/summary/PEPATAC_tutorial_hg38_peaks_coverage.tsv)
     * [:fa-file-image-o: PEPATAC_tutorial_hg38_consensusPeaks.png](files/examples/tutorial/summary/PEPATAC_tutorial_hg38_consensusPeaks.png)
     * [:fa-file-text-o: PEPATAC_tutorial_hg38_consensusPeaks.narrowPeak](files/examples/tutorial/summary/PEPATAC_tutorial_hg38_consensusPeaks.narrowPeak)
