@@ -223,7 +223,7 @@ for (genome in unique(genomes)) {
 
 
 # Calculate consensus peaks
-if (!file.exists(consensus_path) || argv$new_start && !argv$skip_consensus) {
+if ((!file.exists(consensus_path) || argv$new_start) && !argv$skip_consensus) {
     #write(paste0("Creating consensus peak set..."), stdout())
     consensus_paths <- PEPATACr::consensusPeaks(sample_table,
                                                 summary_dir,
@@ -263,7 +263,7 @@ for (genome in unique(genomes)) {
 
 
 # Create count matrix
-if (!file.exists(counts_path) || argv$new_start && !argv$skip_table) {
+if ((!file.exists(counts_path) || argv$new_start) && !argv$skip_table) {
     sample_table <- data.table::data.table(
         sample_name=pepr::sampleTable(prj)$sample_name,
         genome=pepr::sampleTable(prj)$genome)

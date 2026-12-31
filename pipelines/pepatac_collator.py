@@ -121,31 +121,63 @@ def main():
 
     outfolder = os.path.abspath(os.path.join(args.output_parent, "summary"))
     
+    # A summary is built from every sample, so there is nothing to continue:
+    # it is always rebuilt.
+    resume_ignored = args.resume
+    args.resume = False
+    args.force = True
+
     pm = pypiper.PipelineManager(name="PEPATAC", outfolder=outfolder,
                                  pipestat_record_identifier="summary",
                                  pipestat_pipeline_type="project",
                                  args=args, version=__version__)
+    if resume_ignored:
+        pm.info("--resume is ignored here: the summary is always rebuilt.")
 
     pm.debug(f"\nargs: {args}\n")
 
     project = peppy.Project(args.config_file)
     project_stats_file = os.path.join(args.output_parent, f"{project.name}_stats_summary.yaml")
+    # A sample that never ran, or that failed before reporting anything, has
+    # no stats.yaml. Summarize the samples that do have one and name the rest,
+    # rather than failing the whole project-level run.
     stats_yaml_files = []
     sample_names = []
+    missing = []
     for sample in project.sample_table.sample_name:
         pm.debug(f"sample name: {sample}")
+        stats_yaml = os.path.join(args.results, sample, "stats.yaml")
+        if not os.path.isfile(stats_yaml):
+            missing.append(sample)
+            continue
         sample_names.append(sample)
-        stats_yaml_files.append(os.path.join(args.results, sample, "stats.yaml"))
-    num_samples = len(sample_names)
-    yaml_dict = load_yaml(stats_yaml_files[0])
-    if num_samples > 1:
-        sample_names = sample_names[1:]
-        stats_yaml_files = stats_yaml_files[1:]
-    for i in range(len(stats_yaml_files)):
-        pm.debug(f"i: {i}")
-        sample_name = sample_names[i]
-        yaml_tmp = load_yaml(stats_yaml_files[i])
-        yaml_dict['PEPATAC']['sample'][sample_name] = yaml_tmp['PEPATAC']['sample'][sample_name]
+        stats_yaml_files.append(stats_yaml)
+    for sample in missing:
+        pm.info(f"No stats.yaml for '{sample}'; leaving it out of the summary.")
+
+    yaml_dict = None
+    skipped = []
+    for sample_name, stats_yaml in zip(sample_names, stats_yaml_files):
+        yaml_tmp = load_yaml(stats_yaml)
+        try:
+            sample_stats = yaml_tmp['PEPATAC']['sample'][sample_name]
+        except (KeyError, TypeError):
+            skipped.append(sample_name)
+            pm.info(f"No PEPATAC results for '{sample_name}' in {stats_yaml}; "
+                    "leaving it out of the summary.")
+            continue
+        if yaml_dict is None:
+            yaml_dict = yaml_tmp
+        yaml_dict['PEPATAC']['sample'][sample_name] = sample_stats
+
+    if yaml_dict is None:
+        pm.fail_pipeline(RuntimeError(
+            "No sample has usable results in "
+            f"{os.path.join(args.results, '<sample>', 'stats.yaml')}. "
+            "Run the sample pipeline before the project pipeline."))
+
+    summarized = [s for s in sample_names if s not in skipped]
+    num_samples = len(summarized)
     with open(project_stats_file, 'w') as file:
         yaml.dump(yaml_dict, file)
     print(f"Summary (n={num_samples}: {project_stats_file})")
@@ -179,7 +211,7 @@ def main():
         cmd = (f"Rscript {tool_path('PEPATAC_summarizer.R')} "
                f"{args.config_file} {args.output_parent} "
                f"{args.results} {args.cutoff} {r_min_score} {args.min_olap}")
-    if args.new_start:
+    if args.force:
         cmd += " --new-start"
     if args.skip_consensus:
         cmd += " --skip-consensus"

@@ -155,13 +155,13 @@ properties:
           type: number
           description: "Alignment_rate_rCRSd"
         Mapped_reads:
-          type: string
+          type: number
           description: "mapped_reads"
         QC_filtered_reads:
           type: number
           description: "QC_filtered_reads"
         Aligned_reads:
-          type: string
+          type: number
           description: "Aligned_reads"
         Alignment_rate:
           type: number

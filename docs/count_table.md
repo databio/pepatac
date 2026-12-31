@@ -33,7 +33,9 @@ To produce a count table using the project derived consensus peak set *requires*
   looper run --looper-config /path/to/.looper_config.yaml --ignore-flags
   ```
 
-With the flag cleared, the pipeline detects that only the reference-peak-coverage step is missing and skips everything else.
+Either way, add `--command-extra=--resume` to the `looper run` command. The sample folders already hold the first pass, so without `--resume` the pipeline stops and asks you to choose between `--resume` and `--force`.
+
+With the flag cleared and `--resume` given, the pipeline detects that only the reference-peak-coverage step is missing and skips everything else.
 
 ## Run the count table generation manually
 
